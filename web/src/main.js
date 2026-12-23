@@ -3,6 +3,7 @@ import "./style.css";
 import { isAddress, getAddress, zeroHash } from "viem";
 import { City, sampleCols } from "./city.js";
 import * as chain from "./chain.js";
+import { nym, onNym, wanted, want, goPrivate, leaks, compareRoutes } from "./nym.js";
 
 const $ = (q, el = document) => el.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -16,7 +17,7 @@ function shell(here, tone, body) {
   document.body.dataset.tone = tone;
   city?.destroy(); city = null;
   const at = (p) => (here === p ? ' aria-current="page"' : "");
-  app.innerHTML = `<header class="top">${LOGO}<nav><a href="#/rewards"${at("rewards")}>My reward</a><a href="#/project"${at("project")}>Run a drop</a></nav>
+  app.innerHTML = `<header class="top">${LOGO}<nav><a href="#/rewards"${at("rewards")}>My reward</a><a href="#/project"${at("project")}>Run a drop</a><a href="#/privacy"${at("privacy")}>Privacy</a></nav>
     <button class="btn" data-connect>${chain.wallet.address ? chain.short(chain.wallet.address) : "Connect wallet"}</button></header>${body}`;
   $("[data-connect]").onclick = (e) => act(e.currentTarget, "Connecting", chain.connect, null);
 }
@@ -74,7 +75,7 @@ async function rewards(pick) {
   const count = Number(await chain.read("dropCount")); if (v !== visit) return;
   if (!count) return empty("No drops yet.", "This vault is ready, but nothing has been sent from it.", `<a class="btn main" href="#/project">Run a drop</a>`);
   let id = pick;
-  if (id == null || id >= count) { id = count - 1; if (chain.wallet.address) for (let i = count - 1; i >= 0; i--) if ((await chain.read("amountOf", [BigInt(i), chain.wallet.address])) !== zeroHash) { id = i; break; } }
+  if (id == null || id >= count) { id = count - 1; if (chain.wallet.address) for (let i = count - 1; i >= Math.max(0, count - 20); i--) if ((await chain.read("walletsOf", [BigInt(i)])).includes(chain.wallet.address)) { id = i; break; } } // reads whole lists, so nobody learns which wallet is looking
   const d = await loadDrop(BigInt(id)); if (v !== visit) return;
   const me = chain.wallet.address, mine = me ? d.wallets.indexOf(me) : -1, runs = me && me === d.project;
   if (!d.wallets.length) return empty(`Drop ${id + 1} is open.`, "Nobody has been paid in it yet.", runs ? `<a class="btn main" href="#/project">Pay holders</a>` : "");
@@ -104,6 +105,7 @@ async function rewards(pick) {
   $("[data-go]").onclick = (e) => {
     if (mode === "public") return act(e.currentTarget, "Connecting", chain.connect, (m) => draw(m));
     act(e.currentTarget, "Opening", async () => {
+      await goPrivate((m) => ($(".side .note").textContent = m)); if (v !== visit) return;
       const want = mode === "holder" ? [mine] : d.wallets.map((_, i) => i);
       $(".side .note").textContent = "Sign the message in your wallet. Opening can take up to a minute the first time.";
       const out = await chain.decrypt(want.map((i) => ({ handle: d.handles[i], contract: chain.vault().vault }))); if (v !== visit) return;
@@ -175,7 +177,7 @@ async function project() {
       : step("Open a drop", "Set the most one wallet can get. It can't change once the drop is open.", `<label class="field">Limit per wallet in BNB<input id="lim" inputmode="decimal" value="0.005"></label><button class="btn main" data-open>Open drop ${Number(count) + 1}</button><p class="status" role="status"></p>`),
     last ? step(open ? "Close the drop" : "Last drop", open ? "This opens the two totals to everyone. It needs at least 3 paid holders." : `Drop ${count} is closed.`, `<p>${last.wallets.length} wallets paid, ${last.insiders} of them insiders.</p><div class="row">${open ? `<button class="btn" data-close>Close drop ${count}</button>` : ""}<a class="btn" href="#/rewards/${Number(count) - 1}">See the city</a></div><p class="status" role="status"></p>`) : "",
   ].join(""));
-  const on = (q, busy, fn) => { const b = $(q); if (b) b.onclick = () => { const s = $(".status", b.closest(".do")); act(b, busy, fn, (m, bad) => { s.innerHTML = m; s.classList.toggle("bad", !!bad); }); }; };
+  const on = (q, busy, fn) => { const b = $(q); if (b) b.onclick = () => { const s = $(".status", b.closest(".do")); act(b, busy, async (say) => { await goPrivate(say); return fn(say); }, (m, bad) => { s.innerHTML = m; s.classList.toggle("bad", !!bad); }); }; };
   const need = (x, m) => { if (!x) throw new Error(m); return x; };
   const wait = (say) => (h) => say(`Confirming on BNB testnet. ${tx(h)}`);
   const again = (m) => { flash = m; route(); };
@@ -209,12 +211,33 @@ async function project() {
 }
 let flash = null;
 
+// ---------- privacy ----------
+function privacy() {
+  shell("privacy", "holder", `<main class="page"><h1>Who can link you?</h1><p>When you open a reward, Zama and the BNB testnet server have to be asked about your wallet. Without help they also see your IP address. Unlit sends those requests through Nym's mixnet, so they see a wallet, but not where it came from.</p><div data-live></div></main>`);
+  const live = $("[data-live]"); let route = "";
+  const draw = () => {
+    const on = nym.state === "on", by = new Map();
+    for (const e of nym.log) { const k = e.site + e.via, x = by.get(k) || { ...e, n: 0 }; x.n++; by.set(k, x); }
+    const via = { nym: "Through Nym", copy: "This site's own copy", direct: "Direct" };
+    live.innerHTML = step("Private connection", wanted() ? "It starts by itself before anything that names your wallet." : "You turned it off. Zama and the BNB testnet server can see your IP address.",
+      `<p class="note" role="status">${!wanted() ? "Off." : on ? `On. It took ${Math.round(nym.setupMs / 1000)} seconds to connect.` : nym.state === "connecting" ? "Connecting. This takes up to a minute." : nym.state === "failed" ? "It didn't connect. Try again." : "Ready, not started yet."}</p><div class="row">${wanted() && !on ? `<button class="btn main" data-on ${nym.state === "connecting" ? "disabled" : ""}>Connect now</button>` : ""}${on ? `<button class="btn main" data-check>Compare addresses</button>` : ""}<button class="btn" data-pref>${wanted() ? "Turn off" : "Turn on"}</button></div>${route ? `<p>${route}</p>` : on ? `<p class="small">Asks ipify.org which address it sees, once directly and once through Nym.</p>` : ""}`)
+      + step("This visit", "Every request this page made to another site.", `${by.size ? `<div class="tablebox"><table><thead><tr><th scope="col">Site</th><th scope="col">Route</th><th scope="col">Requests</th></tr></thead><tbody>${[...by.values()].map((e) => `<tr><th scope="row">${esc(e.site)}</th><td>${via[e.via]}</td><td>${e.n}</td></tr>`).join("")}</tbody></table></div>` : "<p>None yet.</p>"}${on ? `<p>Your browser's own log shows <strong>${leaks()}</strong> direct requests to Zama or BNB testnet since the private connection came on.</p>` : ""}`)
+      + step("What it can't hide", "So you know where the edges are.", `<ul><li>Public pages load drop lists directly. Those requests are the same for everyone and don't name your wallet.</li><li>Your wallet app sends transactions through its own server, outside this page.</li><li>This site's host sees that you visited, like any website.</li><li>Zama's public key file is too big for the mixnet, so this site serves its own copy.</li></ul>`);
+    const c = $("[data-on]"); if (c) c.onclick = () => goPrivate().catch(() => {});
+    const k = $("[data-check]"); if (k) k.onclick = async () => { k.disabled = true; k.textContent = "Checking"; try { const x = await compareRoutes(); route = x.different ? `Through Nym, sites see <strong>${esc(x.exit)}</strong>. That is not your address.` : "Both routes showed the same address, so something is wrong."; } catch (e) { console.error(e); route = "The check didn't finish. Try again."; } draw(); };
+    $("[data-pref]").onclick = () => { want(!wanted()); draw(); };
+  };
+  const stop = onNym(() => (live.isConnected ? draw() : stop())); draw();
+}
+
 // ---------- routes ----------
 async function route() {
   visit++; const v = visit, [, page, id] = location.hash.split("/");
-  try { if (page === "rewards") await rewards(/^\d+$/.test(id || "") ? Number(id) : null); else if (page === "project") await project(); else home(); }
+  try { if (page === "rewards") await rewards(/^\d+$/.test(id || "") ? Number(id) : null); else if (page === "project") await project(); else if (page === "privacy") privacy(); else home(); }
   catch (e) { console.error(e); if (v !== visit) return; shell(page, "public", `<main class="page"><h1>That didn't load.</h1><p>${esc(chain.explain(e))}</p><div class="row" style="margin-top:28px"><button class="btn main" data-r>Try again</button></div></main>`); $("[data-r]").onclick = route; }
 }
+// A tab left open across an update asks for files that no longer exist. Reload it once.
+addEventListener("vite:preloadError", (e) => { try { if (Date.now() - Number(sessionStorage.getItem("unlit.reload") || 0) > 60000) { e.preventDefault(); sessionStorage.setItem("unlit.reload", Date.now()); location.reload(); } } catch {} });
 addEventListener("hashchange", () => { scrollTo(0, 0); route(); });
 chain.onWallet(route);
 route(); chain.reconnect();

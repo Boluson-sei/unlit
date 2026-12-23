@@ -64,3 +64,5 @@ thead th { border-bottom: 2px solid currentColor; font-weight: 600; }
 body[data-tone="project"] .logo i path:nth-child(1) { fill: #FFF6DA; }
 body[data-tone="project"] .logo i path:nth-child(2) { fill: #A3406F; }
 body[data-tone="project"] .logo i path:nth-child(3) { fill: #6B2149; }
+.do ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; max-width: 62ch; }
+@media (max-width: 480px) { .top nav { order: 3; width: 100%; } }

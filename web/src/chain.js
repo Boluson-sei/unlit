@@ -3,11 +3,12 @@ import { createPublicClient, createWalletClient, custom, http, getAddress, forma
 import { bscTestnet } from "viem/chains";
 import C from "./contracts.json";
 import live from "./deployed.json";
+import { goPrivate } from "./nym.js";
 
 export const RPC = "https://bsc-testnet-rpc.publicnode.com";
 export const WBNB = "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd";
 export const EXPLORER = "https://testnet.bscscan.com";
-export const pub = createPublicClient({ chain: bscTestnet, transport: http(RPC) });
+export const pub = createPublicClient({ chain: bscTestnet, transport: http(RPC, { fetchFn: (u, o) => fetch(u, o), timeout: 60_000, batch: true }) });
 export const units = (text) => { const t = String(text).trim(); if (!/^\d+(\.\d{1,6})?$/.test(t)) return null; return parseUnits(t, 6); };
 export const bnb = (u) => `${formatUnits(u, 6)} BNB`;
 export const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -57,6 +58,7 @@ async function done(hash, onHash) {
   return r;
 }
 export async function deploy(step) {
+  await goPrivate(step);
   await rightChain();
   const half = JSON.parse(sessionStorage.getItem(KEY + ".half") || "null");
   let bnbToken = half;
@@ -70,13 +72,15 @@ export async function deploy(step) {
   const v = { vault: getAddress(r.contractAddress), bnbToken }; save(v); sessionStorage.removeItem(KEY + ".half"); return v;
 }
 export const read = (functionName, args = []) => pub.readContract({ address: vault().vault, abi: C.RewardVault.abi, functionName, args });
-export async function write(functionName, args, onHash) {
+export async function write(functionName, args, onHash, say) {
+  await goPrivate(say);
   await rightChain();
   const call = { address: vault().vault, abi: C.RewardVault.abi, functionName, args, account: wallet.address };
   await pub.simulateContract(call); // catches a refusal before the wallet opens
   return done(await wallet.client.writeContract({ ...call, chain: bscTestnet }), onHash);
 }
-export async function topUp(amount, onHash) {
+export async function topUp(amount, onHash, say) {
+  await goPrivate(say);
   await rightChain();
   return done(await wallet.client.sendTransaction({ to: vault().vault, value: amount * 10n ** 12n }), onHash);
 }
@@ -88,16 +92,18 @@ let sdkFor = null;
 async function zama() {
   if (sdkFor) return sdkFor;
   const [{ ZamaSDK }, { web }, { createConfig }, { bscTestnet: fhe }] = await Promise.all([import("@zama-fhe/sdk"), import("@zama-fhe/sdk/web"), import("@zama-fhe/sdk/viem"), import("@zama-fhe/sdk/chains")]);
-  // Encryption stays on the main thread, so every request it makes can later be sent through Nym.
+  // Encryption stays on the main thread, so its requests go through nym.js like all the others.
   const config = createConfig({ chains: [{ ...fhe, network: RPC }], publicClient: pub, walletClient: wallet.client || createWalletClient({ chain: bscTestnet, transport: http(RPC) }), relayers: { [fhe.id]: web({ offloadEncrypt: false }) } });
   return (sdkFor = new ZamaSDK(config));
 }
-export async function encrypt(values) {
+export async function encrypt(values, say) {
+  await goPrivate(say);
   const sdk = await zama();
   return sdk.encrypt({ values: values.map((value) => ({ value, type: "euint64" })), contractAddress: vault().vault, userAddress: wallet.address });
 }
 /** items: [{ handle, contract }] */
-export async function decrypt(items) {
+export async function decrypt(items, say) {
+  await goPrivate(say);
   await rightChain();
   const sdk = await zama();
   return sdk.decryption.decryptValues(items.map((i) => ({ encryptedValue: i.handle, contractAddress: i.contract })));

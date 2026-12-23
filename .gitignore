@@ -4,3 +4,4 @@ cache
 dist
 .vercel
 .env*
+web/public/zama
