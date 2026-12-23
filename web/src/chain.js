@@ -89,7 +89,7 @@ async function zama() {
   if (sdkFor) return sdkFor;
   const [{ ZamaSDK }, { web }, { createConfig }, { bscTestnet: fhe }] = await Promise.all([import("@zama-fhe/sdk"), import("@zama-fhe/sdk/web"), import("@zama-fhe/sdk/viem"), import("@zama-fhe/sdk/chains")]);
   // Encryption stays on the main thread, so every request it makes can later be sent through Nym.
-  const config = createConfig({ chains: [{ ...fhe, network: RPC }], publicClient: pub, walletClient: wallet.client, relayers: { [fhe.id]: web({ offloadEncrypt: false }) } });
+  const config = createConfig({ chains: [{ ...fhe, network: RPC }], publicClient: pub, walletClient: wallet.client || createWalletClient({ chain: bscTestnet, transport: http(RPC) }), relayers: { [fhe.id]: web({ offloadEncrypt: false }) } });
   return (sdkFor = new ZamaSDK(config));
 }
 export async function encrypt(values) {
