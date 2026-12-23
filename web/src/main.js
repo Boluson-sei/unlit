@@ -144,7 +144,7 @@ async function testDrop(say) {
     n(4, "Approve opening a drop with a 0.005 BNB limit."); await chain.write("openDrop", [5000n], wait(4)); await until(count);
   }
   if (!(await chain.read("walletsOf", [0n])).length) {
-    n(5, "Sealing the amounts in your browser. This takes about 35 seconds and the page may freeze. Your wallet opens after it.");
+    n(5, "Sealing the amounts in your browser and sending them through Nym. This can take 2 minutes and the page may freeze. Your wallet opens after it.");
     await new Promise((r) => setTimeout(r, 200));
     const e = await chain.encrypt([4000n, 3000n, 2000n, 50000n]);
     n(5, "Sealed. Approve the payment."); await chain.write("send", [[chain.wallet.address, TEST.a, TEST.b, TEST.insider], e.encryptedValues, e.inputProof], wait(5)); await until(async () => (await chain.read("walletsOf", [0n])).length);
@@ -198,7 +198,7 @@ async function project() {
       const batches = Math.ceil(rows.length / 10);
       for (let b = 0; b < batches; b++) {
         const part = rows.slice(b * 10, b * 10 + 10), of = batches > 1 ? ` (batch ${b + 1} of ${batches})` : "";
-        say(`Sealing the amounts in your browser${of}. The first time can take a minute.`);
+        say(`Sealing the amounts in your browser${of}. This can take 2 minutes and the page may freeze.`);
         const e = await chain.encrypt(part.map((r) => r.amount));
         say(`Sealed. Approve the payment in your wallet${of}.`);
         await chain.write("send", [part.map((r) => r.who), e.encryptedValues, e.inputProof], wait(say));
@@ -221,8 +221,8 @@ function privacy() {
     const via = { nym: "Through Nym", copy: "This site's own copy", direct: "Direct" };
     live.innerHTML = step("Private connection", wanted() ? "It starts by itself before anything that names your wallet." : "You turned it off. Zama and the BNB testnet server can see your IP address.",
       `<p class="note" role="status">${!wanted() ? "Off." : on ? `On. It took ${Math.round(nym.setupMs / 1000)} seconds to connect.` : nym.state === "connecting" ? "Connecting. This takes up to a minute." : nym.state === "failed" ? "It didn't connect. Try again." : "Ready, not started yet."}</p><div class="row">${wanted() && !on ? `<button class="btn main" data-on ${nym.state === "connecting" ? "disabled" : ""}>Connect now</button>` : ""}${on ? `<button class="btn main" data-check>Compare addresses</button>` : ""}<button class="btn" data-pref>${wanted() ? "Turn off" : "Turn on"}</button></div>${route ? `<p>${route}</p>` : on ? `<p class="small">Asks ipify.org which address it sees, once directly and once through Nym.</p>` : ""}`)
-      + step("This visit", "Every request this page made to another site.", `${by.size ? `<div class="tablebox"><table><thead><tr><th scope="col">Site</th><th scope="col">Route</th><th scope="col">Requests</th></tr></thead><tbody>${[...by.values()].map((e) => `<tr><th scope="row">${esc(e.site)}</th><td>${via[e.via]}</td><td>${e.n}</td></tr>`).join("")}</tbody></table></div>` : "<p>None yet.</p>"}${on ? `<p>Your browser's own log shows <strong>${leaks()}</strong> direct requests to Zama or BNB testnet since the private connection came on.</p>` : ""}`)
-      + step("What it can't hide", "So you know where the edges are.", `<ul><li>Public pages load drop lists directly. Those requests are the same for everyone and don't name your wallet.</li><li>Your wallet app sends transactions through its own server, outside this page.</li><li>This site's host sees that you visited, like any website.</li><li>Zama's public key file is too big for the mixnet, so this site serves its own copy.</li></ul>`);
+      + step("This visit", "Every request this page made to another site.", `${by.size ? `<div class="tablebox"><table><thead><tr><th scope="col">Site</th><th scope="col">Route</th><th scope="col">Requests</th></tr></thead><tbody>${[...by.values()].map((e) => `<tr><th scope="row">${esc(e.site)}</th><td>${via[e.via]}</td><td>${e.n}</td></tr>`).join("")}</tbody></table></div>` : "<p>None yet.</p>"}${on ? `<p>Your browser's own log shows <strong>${leaks()}</strong> direct requests to other sites since the private connection came on.</p>` : ""}`)
+      + step("What it can't hide", "So you know where the edges are.", `<ul><li>Public pages load drop lists directly. Those requests are the same for everyone and don't name your wallet.</li><li>Your wallet app sends transactions through its own server, outside this page.</li><li>This site's host sees that you visited, like any website.</li><li>Zama's public key file is too big for the mixnet, so this site serves its own copy. Your browser checks that copy against Zama's onchain record before using it.</li></ul>`);
     const c = $("[data-on]"); if (c) c.onclick = () => goPrivate().catch(() => {});
     const k = $("[data-check]"); if (k) k.onclick = async () => { k.disabled = true; k.textContent = "Checking"; try { const x = await compareRoutes(); route = x.different ? `Through Nym, sites see <strong>${esc(x.exit)}</strong>. That is not your address.` : "Both routes showed the same address, so something is wrong."; } catch (e) { console.error(e); route = "The check didn't finish. Try again."; } draw(); };
     $("[data-pref]").onclick = () => { want(!wanted()); draw(); };

@@ -1,7 +1,8 @@
 // Private connection. Once it is on, every request this page makes to another site goes through the Nym mixnet.
 const direct = globalThis.fetch.bind(globalThis);
 export const RPC_HOST = "bsc-testnet-rpc.publicnode.com", ZAMA_HOST = "relayer.testnet.zama.org";
-const NAMES = { [RPC_HOST]: "BNB testnet", [ZAMA_HOST]: "Zama" };
+const NAMES = { [RPC_HOST]: "BNB testnet", [ZAMA_HOST]: "Zama", "ethereum-sepolia-rpc.publicnode.com": "Zama's onchain key record", "api.ipify.org": "ipify.org" };
+const nameOf = (host) => NAMES[host] || (/^zama-.*amazonaws\.com$/.test(host) ? "Zama key files" : host);
 const PREF = "unlit.private";
 export const nym = { state: "off", onAt: null, setupMs: null, log: [] };
 const watchers = new Set();
@@ -12,7 +13,7 @@ export function want(on) { try { localStorage.setItem(PREF, on ? "on" : "off"); 
 
 let mix = null, keys = {}, starting = null;
 async function record(url, via, run) {
-  const e = { site: NAMES[url.host] || url.host, host: url.host, via, at: performance.now(), ms: null, ok: null };
+  const e = { site: nameOf(url.host), host: url.host, via, at: performance.now(), ms: null, ok: null };
   nym.log.push(e); if (nym.log.length > 400) nym.log.shift();
   try { const r = await run(); e.ok = true; return r; } catch (x) { e.ok = false; throw x; } finally { e.ms = Math.round(performance.now() - e.at); tell(); }
 }
@@ -50,10 +51,10 @@ export function goPrivate(say) {
   })());
 }
 
-/** What the browser itself says it sent straight to BNB testnet or Zama since the private connection came on. */
+/** What the browser itself says it sent straight to any other site since the private connection came on. The address check is meant to be direct, so it is left out. */
 export function leaks() {
   if (nym.onAt == null) return null;
-  return performance.getEntriesByType("resource").filter((r) => r.startTime > nym.onAt && [RPC_HOST, ZAMA_HOST].includes(new URL(r.name).host)).length;
+  return performance.getEntriesByType("resource").filter((r) => r.startTime > nym.onAt && ![location.host, "api.ipify.org"].includes(new URL(r.name).host) && /^https?:/.test(r.name)).length;
 }
 /** Asks an outside site which address it sees, once directly and once through Nym. */
 export async function compareRoutes() {

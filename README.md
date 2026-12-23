@@ -37,9 +37,29 @@ Live app: https://unlit-five.vercel.app
 - Turning private BNB back into normal BNB makes that amount public.
 - If the pot is short, a payment sends 0. Check the pot first.
 
+## Private connection (Nym)
+
+Private amounts don't help if a server can tie your wallet to your IP address. Before anything that names a wallet, the page opens a tunnel through the Nym mixnet with `@nymproject/mix-fetch` and sends its requests through it. If the tunnel doesn't open, the action stops. It never switches to a direct connection by itself.
+
+| Flow | Route | Code |
+|---|---|---|
+| Encrypting rewards (Zama relayer) | Nym | `web/src/chain.js` `encrypt` |
+| Opening a reward (Zama relayer) | Nym | `web/src/chain.js` `decrypt` |
+| Wallet reads and transaction checks (BNB testnet) | Nym | `web/src/chain.js` `write`, `topUp` |
+| Checking Zama's keys against their onchain record | Nym | done by Zama's SDK, routed in `web/src/nym.js` |
+
+The Privacy page in the app shows every request of the visit and its route, compares the address other sites see, and counts direct requests from the browser's own log.
+
+Measured on the live site on Dec 23, 2026: 34 seconds to connect, 0 direct requests, drop totals opened, and 2 amounts encrypted in 98 seconds (about 35 without Nym).
+
+What still goes direct:
+
+- Drop lists on public pages, before the tunnel is open. They are the same for everyone and name no visitor's wallet.
+- The wallet app's own traffic. It sends transactions through its own server.
+- The visit to this site. Its host also serves Zama's key files, which are too big for the mixnet. The SDK checks them against Zama's onchain record.
+
 ## Not built yet
 
-- Nym: requests to Zama and the BNB testnet still go directly from the browser.
 - Flap: the pot is filled by hand, not by a token's trading tax.
 - A warning for wallets linked to the project but not declared.
 
