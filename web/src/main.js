@@ -7,7 +7,7 @@ import * as chain from "./chain.js";
 const $ = (q, el = document) => el.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const app = $("#app");
-const LOGO = `<a class="logo" href="#/" aria-label="Unlit, home">unl<i>ı<svg aria-hidden="true" viewBox="0 0 40 46"><path d="M20 0 40 11 20 22 0 11Z" fill="#FFD65C"/><path d="M0 11 20 22V46L0 35Z" fill="#E2AA26"/><path d="M40 11 20 22V46L40 35Z" fill="#A87210"/></svg></i>t</a>`;
+const LOGO = `<a class="logo" href="#/" aria-label="Unlit, home"><svg class="mark" aria-hidden="true" viewBox="0 0 120 120"><rect width="120" height="120" rx="27"/><path d="M60 13 84 26 60 39 36 26Z" fill="#FFD65C"/><path d="M36 26 60 39V58L36 45Z" fill="#E2AA26"/><path d="M84 26 60 39V58L84 45Z" fill="#B88214"/><path d="M60 63 84 76 60 89 36 76Z" fill="#F3D5E3"/><path d="M36 76 60 89V109L36 96Z" fill="#C795AC"/><path d="M84 76 60 89V109L84 96Z" fill="#94607A"/></svg><span>unl<i>ı<svg aria-hidden="true" viewBox="0 0 40 46"><path d="M20 0 40 11 20 22 0 11Z" fill="#FFD65C"/><path d="M0 11 20 22V46L0 35Z" fill="#E2AA26"/><path d="M40 11 20 22V46L40 35Z" fill="#A87210"/></svg></i>t</span></a>`;
 const tx = (h) => `<a href="${chain.EXPLORER}/tx/${h}" target="_blank" rel="noreferrer">See it on the explorer</a>`;
 const addr = (a) => `<a href="${chain.EXPLORER}/address/${a}" target="_blank" rel="noreferrer">${chain.short(a)}</a>`;
 let city = null, visit = 0;

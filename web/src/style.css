@@ -13,9 +13,12 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 button, input, textarea { font: inherit; color: inherit; }
 .top { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 22px clamp(18px, 4vw, 56px); }
-.logo { font-size: 32px; letter-spacing: -.055em; text-decoration: none; margin-right: auto; line-height: 1.2; }
+.logo { font-size: 32px; letter-spacing: -.055em; text-decoration: none; margin-right: auto; line-height: 1.2; display: inline-flex; align-items: center; gap: 12px; }
+.logo .mark { width: 46px; height: 46px; flex: none; }
+.logo .mark rect { fill: #3A142C; transition: fill .8s; }
+body[data-tone="holder"] .logo .mark rect { fill: #6A2A4E; }
 .logo i { position: relative; font-style: normal; display: inline-block; margin: 0 .022em 0 .03em; }
-.logo svg { position: absolute; left: 50%; top: .16em; width: .178em; height: .205em; margin-left: -.06em; overflow: visible; }
+.logo i svg { position: absolute; left: 50%; top: .16em; width: .178em; height: .205em; margin-left: -.06em; overflow: visible; }
 .top nav { display: flex; gap: 22px; }
 .top nav a { text-decoration: none; font-weight: 500; padding: 10px 0; }
 .top nav a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
@@ -53,8 +56,10 @@ thead th { border-bottom: 2px solid currentColor; font-weight: 600; }
   .stage .foot { padding-top: 400px; }
   .stage canvas { top: 180px; height: calc(100% - 330px); }
   .stage .say p { font-size: 18px; }
+  .logo { font-size: 28px; gap: 9px; } .logo .mark { width: 38px; height: 38px; }
+  .top nav { gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
-body[data-tone="project"] .logo path:nth-child(1) { fill: #FFF6DA; }
-body[data-tone="project"] .logo path:nth-child(2) { fill: #A3406F; }
-body[data-tone="project"] .logo path:nth-child(3) { fill: #6B2149; }
+body[data-tone="project"] .logo i path:nth-child(1) { fill: #FFF6DA; }
+body[data-tone="project"] .logo i path:nth-child(2) { fill: #A3406F; }
+body[data-tone="project"] .logo i path:nth-child(3) { fill: #6B2149; }
