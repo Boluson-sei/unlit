@@ -6,6 +6,13 @@ When a token rewards its holders today, everyone can see who got what. Big holde
 
 **Built for the BNB Chain Privacy Hackathon. Runs on BNB Smart Chain testnet (chain 97). Not audited.**
 
+Live app: https://unlit-five.vercel.app
+
+| Contract (BNB testnet) | Address |
+|---|---|
+| Reward vault | [`0x534eB562028D526921c6cCbd1a56589aBfbD11F6`](https://testnet.bscscan.com/address/0x534eB562028D526921c6cCbd1a56589aBfbD11F6) |
+| Private BNB (cWBNB) | [`0xFc50F9F599a852f5C2e1e55cC85a337B76189660`](https://testnet.bscscan.com/address/0xFc50F9F599a852f5C2e1e55cC85a337B76189660) |
+
 ## Who can see what
 
 | | Everyone | The holder | The project |
