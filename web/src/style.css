@@ -1,5 +1,6 @@
 :root { --plum: #3A142C; --ink: #2E0F23; --pale: #FBEFF5; --yellow: #F7C948; --pink: #E3BFCF; --bad: #A32212; font-family: "Archivo Variable", system-ui, sans-serif; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg, var(--plum)); color: var(--fg, var(--pale)); font-size: 17px; line-height: 1.5; transition: background-color .8s, color .5s; }
 body[data-tone="holder"] { --bg: #3A142C; --fg: #FBEFF5; }

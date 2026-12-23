@@ -126,6 +126,29 @@ export function parseList(text, limit) {
   }
   return rows;
 }
+// The first drop, start to finish. Each step checks the chain first, so it can be resumed.
+// Nobody holds the keys to the three test wallets. They only receive test money.
+const TEST = { a: "0xf25AaeDafBF14EEcCAAE5bf4082F969C8d66c1d4", b: "0x9676853588e0C384f6B178A1f208b6D9Ba889406", insider: "0x8a91C2C1060863F85AEE34cBA77a7dD75002D23F" };
+async function until(check) { for (let i = 0; i < 20; i++) { if (await check()) return; await new Promise((r) => setTimeout(r, 1500)); } throw new Error("BNB testnet is slow to update. Wait a moment, then press the button again."); }
+async function testDrop(say) {
+  const n = (i, m) => say(`Step ${i} of 6. ${m}`), wait = (i) => (h) => n(i, `Confirming on BNB testnet. ${tx(h)}`);
+  const potEmpty = async () => (await chain.potHandle()) === zeroHash, count = () => chain.read("dropCount"), drop = () => chain.read("getDrop", [0n]);
+  if (await potEmpty()) {
+    if ((await chain.waiting()) < 20000n * 10n ** 12n) { n(1, "Approve sending 0.02 test BNB to the vault."); await chain.topUp(20000n, wait(1)); await until(async () => (await chain.waiting()) > 0n); }
+    n(2, "Approve making it private."); await chain.write("fund", [], wait(2)); await until(async () => !(await potEmpty()));
+  }
+  if (!(await count())) {
+    if (!(await chain.read("isInsider", [TEST.insider]))) { n(3, "Approve naming the test insider."); await chain.write("declareInsiders", [[TEST.insider]], wait(3)); await until(() => chain.read("isInsider", [TEST.insider])); }
+    n(4, "Approve opening a drop with a 0.005 BNB limit."); await chain.write("openDrop", [5000n], wait(4)); await until(count);
+  }
+  if (!(await chain.read("walletsOf", [0n])).length) {
+    n(5, "Sealing the amounts in your browser. This takes about 35 seconds and the page may freeze. Your wallet opens after it.");
+    await new Promise((r) => setTimeout(r, 200));
+    const e = await chain.encrypt([4000n, 3000n, 2000n, 50000n]);
+    n(5, "Sealed. Approve the payment."); await chain.write("send", [[chain.wallet.address, TEST.a, TEST.b, TEST.insider], e.encryptedValues, e.inputProof], wait(5)); await until(async () => (await chain.read("walletsOf", [0n])).length);
+  }
+  if (!(await drop()).closed) { n(6, "Last one. Approve closing the drop, which opens its totals."); await chain.write("closeDrop", [], wait(6)); await until(async () => (await drop()).closed); }
+}
 async function project() {
   const v = visit, me = chain.wallet.address;
   const frame = (body) => { shell("project", "project", `<main class="page"><h1>Run a drop</h1><p>Set public rules, seal the amounts, and pay holders in private BNB.</p>${body}</main>`); };
@@ -141,7 +164,9 @@ async function project() {
   if (runner !== me) return frame(step("Another wallet runs this vault", "Switch to it in your wallet to send drops.", `<p>It is run by ${addr(runner)}. You are using ${addr(me)}.</p>`));
   const last = count ? await loadDrop(count - 1n) : null; if (v !== visit) return;
   const open = last && !last.closed, limit = last?.limit;
+  const testing = count === 0n || (count === 1n && open);
   frame([
+    testing ? step("Run a test drop", "Everything is filled in. You only approve in your wallet.", `<p>It pays you 0.004 BNB and two test wallets 0.003 and 0.002. A test insider asks for 0.05, which is over the 0.005 limit, so the contract pays it 0.</p><p>Up to 6 approvals, about 0.024 test BNB in all. If you stop halfway, press the button again to carry on.</p><button class="btn main" data-test>Run the test drop</button><p class="status" role="status"></p>`) : "",
     step("Fill the pot", "Trading tax will land here by itself once Flap is connected. For now, add test BNB.", `<p>Vault ${addr(V.vault)}. Waiting to be made private: <strong>${chain.bnb(waiting / 10n ** 12n)}</strong></p>
       <label class="field">Test BNB to add<input id="add" inputmode="decimal" value="0.01"></label><div class="row"><button class="btn main" data-add>Add to the pot</button>${waiting >= 10n ** 12n ? `<button class="btn" data-fund>Make it private</button>` : ""}<button class="btn" data-pot>Check the pot</button></div><p class="status" role="status"></p>`),
     step("Name the insiders", "Everyone can see this list. Once added, a wallet stays on it.", `${insiders.length ? `<p>${insiders.map(addr).join(", ")}</p>` : `<p>None declared yet.</p>`}
@@ -155,6 +180,7 @@ async function project() {
   const wait = (say) => (h) => say(`Confirming on BNB testnet. ${tx(h)}`);
   const again = (m) => { flash = m; route(); };
   on("[data-add]", "Adding", async (say) => { const a = need(chain.units($("#add").value), "Enter an amount like 0.01."); say("Approval 1 of 2: send the test BNB."); await chain.topUp(a, wait(say)); say("Approval 2 of 2: make it private."); await chain.write("fund", [], wait(say)); again("The pot is topped up."); });
+  on("[data-test]", "Running", async (say) => { await testDrop(say); location.hash = "#/rewards/0"; });
   on("[data-fund]", "Working", async (say) => { say("Approve it in your wallet."); await chain.write("fund", [], wait(say)); again("The pot is topped up."); });
   on("[data-pot]", "Checking", async (say) => { const h = await chain.potHandle(); if (h === zeroHash) return say("The pot is empty."); say("Sign the message in your wallet. The first check can take up to a minute."); const o = await chain.decrypt([{ handle: h, contract: V.bnbToken }]); say(`The pot holds <strong>${chain.bnb(BigInt(o[h]))}</strong>. Only you can see this.`); });
   on("[data-ins]", "Declaring", async (say) => { const list = $("#ins").value.split(/[\s,;]+/).filter(Boolean); need(list.length, "Add at least one wallet."); list.forEach((a) => need(isAddress(a, { strict: false }), `${a} isn't a wallet address.`)); say("Approve it in your wallet."); await chain.write("declareInsiders", [list.map((a) => getAddress(a))], wait(say)); again("Insiders declared."); });
