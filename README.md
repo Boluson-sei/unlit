@@ -78,7 +78,9 @@ Put `LaunchVaultFactory` in a launch's VAULT fee slot and the token is born with
 
 ## Interface
 
-One 3D city carries the site (`web/src/city3d.js`, three.js). Each block is a wallet, height is the amount, and the frame is the limit. The home page tells the story by scroll with GSAP ScrollTrigger, and real drops, the launch form and the Privacy page use the same scene. Browsers without WebGL get the flat version (`web/src/city.js`), and reduced motion is respected.
+Every reward is a card. A sealed card looks the same whatever is inside it, and only the holder's own card opens (`web/src/ui.js`, `card`). Real drops, the payment preview on Run a drop and the home page all use it.
+
+The home page compares a normal airdrop with the same sample drop on Unlit, using one draggable line that also works from the keyboard. Plain HTML, CSS and SVG, with no 3D or animation library, so it loads fast on slow devices. Reduced motion is respected.
 
 ## Not built yet
 

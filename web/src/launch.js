@@ -4,8 +4,7 @@ import F from "./flap.json";
 import * as chain from "./chain.js";
 import { goPrivate } from "./nym.js";
 import { connect } from "./wallets.js";
-import { $, esc, tx, addr, shell, act, step, view, head } from "./ui.js";
-import { Stage, sampleCols } from "./stage.js";
+import { $, esc, tx, addr, shell, act, step, view, rose } from "./ui.js";
 
 const PORTAL = "0x000042108465206185A077Edc3F3fd2b49060000", TOKEN_IMPL = "0x7777c57ff7dc441c1715b2e36fa581c48B782222";
 const ROUTER = "0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3";
@@ -73,7 +72,7 @@ function readForm() {
 async function realLaunch(form, say) {
   await goPrivate(say);
   const min = await minimum(), have = await chain.pub.getBalance({ address: chain.wallet.address });
-  if (have < min + parseEther("0.004")) throw new Error(`Flap needs ${bnb(min)} in the trading pool. This wallet has ${bnb(have)}. The rehearsal above works without any.`);
+  if (have < min + parseEther("0.004")) throw new Error(`Flap needs ${bnb(min)} in the trading pool. This wallet has ${bnb(have)}. The rehearsal works without any.`);
   let f = factory();
   if (!f) {
     say("Approval 1 of 2: create the vault factory. This happens once.");
@@ -90,37 +89,32 @@ async function realLaunch(form, say) {
 const draft = {};
 export async function launch() {
   const v = view.visit;
-  shell("launch", "project", `<main class="page">${head("Launch a token with fair rewards", "The token launches on Flap with its own reward vault. Trading tax pays for the rewards, and nobody can go over the limit.", "Your token as a gold tower. Trading tax falls into the city as gold, and insiders are marked.")}
-    ${step("Describe the token", "One million tokens, all placed in the trading pool.", `<div class="pair"><label class="field">Name<input id="name" value="Harbor Lights" maxlength="40"></label><label class="field">Symbol<input id="symbol" value="HARBOR" maxlength="12"></label></div>
-      <label class="field">Tax on each trade, in percent<input id="tax" inputmode="decimal" value="5"></label><label class="field">Insider wallets, one per line<textarea id="insiders" style="min-height:96px" spellcheck="false" placeholder="Leave empty if there are none"></textarea></label><p class="small">You always count as an insider yourself. Everyone can see this list.</p>`)}
-    ${step("Rehearse it for free", "No wallet needed. It runs the whole launch against Flap's live testnet contracts, then throws the result away.", `<button class="btn main" data-try>Rehearse the launch</button><p class="status" role="status"></p><div data-result></div>`)}
-    ${step("Launch it for real", "On BNB testnet, with test BNB.", `<p data-need>Checking what Flap needs.</p><button class="btn" data-real>${chain.wallet.address ? "Launch on testnet" : "Connect wallet"}</button><p class="status" role="status"></p>`)}
-    <div data-tokens></div></main>`);
-  for (const id of ["name", "symbol", "tax", "insiders"]) { const el = $(`#${id}`); if (draft[id] != null) el.value = draft[id]; el.oninput = () => (draft[id] = el.value); } // connecting a wallet redraws the page
-  // The scene follows the form: more tax, more gold; every insider gets a flag.
-  const plots = sampleCols().slice(0, 49).map((c, i) => ({ ...c, me: i === 24, bad: false, insider: false, share: i === 24 ? 1 : c.share * 0.55 }));
-  const symbol = () => ($("#symbol").value.trim() || "TOKEN").slice(0, 12), paint = (extra = {}, label) => {
-    const tax = Math.min(10, Math.max(0, parseFloat($("#tax").value) || 0)), names = $("#insiders").value.split(/[\s,;]+/).filter((a) => isAddress(a, { strict: false })).slice(0, 20);
-    view.city.setCols(plots.map((c, i) => { const k = [5, 43, 13, 35, 19, 37, 4, 28, 20, 44, 12, 36, 27, 45, 11, 29, 6, 42, 3, 21].indexOf(i), on = k > -1 && k < names.length; return { ...c, label: c.me ? label || symbol() : c.label, over: on, share: on ? 0.3 : c.share, tag: on ? "Insider" : null }; }));
-    view.city.set({ reveal: 1, cap: 0, coins: tax / 10, ...extra });
-  };
-  view.city = new Stage($(".vig canvas"), plots, "project", "", { small: true, rise: true, view: { reveal: 1, cap: 0, coins: 0.5, el: 0.4, dist: 1.16, y: 0.13 } }); paint();
-  for (const id of ["symbol", "tax", "insiders"]) $(`#${id}`).addEventListener("input", () => paint());
+  shell("launch", `<section class="w pg"><div class="make"><div><h1>Launch a token with fair rewards</h1><p class="lead">It launches on Flap with its own reward vault. Trading tax pays for the rewards, and nobody can go over the limit.</p>
+      <div class="pair"><label class="field">Name<input id="name" value="Harbor Lights" maxlength="40"></label><label class="field">Symbol<input id="symbol" value="HARBOR" maxlength="12"></label></div>
+      <label class="field"><span class="line"><span>Tax on each trade</span><output data-tax></output></span><input id="tax" type="range" min="1" max="10" step="0.5" value="5"></label>
+      <label class="field">Insider wallets, one per line<textarea id="insiders" style="min-height:104px" spellcheck="false" placeholder="Leave empty if there are none"></textarea><span class="small" style="font-weight:400">You always count as an insider yourself. Everyone can see this list.</span></label>
+      <div class="do"><div class="row"><button class="btn main" data-try>Rehearse the launch</button><span>Free, and no wallet needed</span></div><p class="status" role="status"></p></div></div>
+    <div><div class="rc lit ticket">${rose}<span class="line"><span data-name></span><span>1,000,000 tokens</span></span><span><strong class="big" data-symbol></strong><span class="note" data-pays></span></span></div>
+      <section class="pan mint" data-result><h3>Try it before you spend anything</h3><p style="margin-top:12px">A rehearsal runs the whole launch and some trades against Flap's live testnet contracts, then throws the result away. You see how much tax would reach the vault.</p></section></div></div></section>
+    <section class="band sun"><div class="w" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:26px 60px"><div style="flex:1 1 420px"><h2>Ready for the real one?</h2><p data-need style="margin-top:16px;max-width:48ch;font-size:19px">Checking what Flap needs.</p></div><div class="do"><button class="btn ink" data-real>${chain.wallet.address ? "Launch on testnet" : "Connect wallet"}</button><p class="status" role="status" style="max-width:44ch"></p></div></div></section>
+    <div data-tokens></div>`);
+  const paint = () => { const s = $("#symbol").value.trim() || "TOKEN"; $("[data-name]").textContent = $("#name").value.trim() || "Your token"; $("[data-symbol]").textContent = s; $("[data-symbol]").classList.toggle("long", s.length > 7); $("[data-tax]").textContent = `${$("#tax").value}%`; $("[data-pays]").textContent = `${$("#tax").value}% tax on every trade pays for rewards`; };
+  for (const id of ["name", "symbol", "tax", "insiders"]) { const el = $(`#${id}`); if (draft[id] != null) el.value = draft[id]; el.oninput = () => { draft[id] = el.value; paint(); }; } // connecting a wallet redraws the page
+  paint();
   const say = (b) => { const s = $(".status", b.closest(".do")); return (m, bad) => { if (v !== view.visit) return; s.innerHTML = m; s.classList.toggle("bad", !!bad); }; };
   $("[data-try]").onclick = (e) => { const out = $("[data-result]"), tell = say(e.currentTarget); act(e.currentTarget, "Rehearsing", async () => {
-    out.innerHTML = ""; const form = readForm(), r = await rehearse(form, tell); if (v !== view.visit) return; tell(""); paint({ coins: 1 }, r.tax ? `+${bnb(r.tax)}` : null);
-    out.innerHTML = `<ol class="run"><li><strong>${esc(form.name)} launched.</strong> ${bnb(r.min)} went into its trading pool.</li>
-      <li><strong>Flap created its reward vault.</strong> ${form.insiders.length + 1} ${form.insiders.length ? "insiders are" : "insider is"} on record, counting the creator.</li>
-      <li><strong>${bnb(r.traded, 2)} was traded.</strong> Each trade paid ${form.tax / 100}% tax.</li>
-      <li class="${r.tax ? "lit" : ""}">${r.tax ? `<strong>${bnb(r.tax)} reached the vault.</strong> It can only leave as private rewards.` : "<strong>No tax reached the vault yet.</strong> Flap collects it in batches, so this tax rate needs more trading."}</li></ol>
-      <p class="small">Simulated at block ${r.block} of BNB testnet. Nothing was spent and no token was created.</p>`;
+    const form = readForm(), r = await rehearse(form, tell); if (v !== view.visit) return; tell("");
+    out.innerHTML = `<h3>The rehearsal worked</h3><ol class="run"><li class="line"><span>Into the trading pool</span><strong>${bnb(r.min)}</strong></li><li class="line"><span>Reward vault</span><strong>Created by Flap</strong></li><li class="line"><span>Insiders on record, with you</span><strong>${form.insiders.length + 1}</strong></li>
+      <li class="line"><span>Traded at ${form.tax / 100}% tax</span><strong>${bnb(r.traded, 2)}</strong></li><li class="line sum"><span>Reached the vault</span><strong>${r.tax ? `+${bnb(r.tax)}` : "0 BNB"}</strong></li></ol>
+      <p class="small">${r.tax ? "" : "Flap collects tax in batches, so this rate needs more trading first. "}Simulated at block ${r.block} of BNB testnet. Nothing was spent and no token was created.</p>`;
+    if (innerWidth < 960) out.scrollIntoView({ block: "center" });
   }, tell); };
   $("[data-real]").onclick = (e) => act(e.currentTarget, "Working", chain.wallet.address ? () => realLaunch(readForm(), say($("[data-real]"))) : connect, say(e.currentTarget));
   minimum().then((m) => { if (v === view.visit) $("[data-need]").innerHTML = `Flap needs at least <strong>${bnb(m)}</strong> for the trading pool, and it stays there for good. You'll approve ${factory() ? "once" : "twice"}.`; }).catch((e) => { console.error(e); if (v === view.visit) $("[data-need]").textContent = chain.explain(e); });
   const f = factory(); if (f) try {
     const list = await chain.pub.readContract({ address: f, abi: F.LaunchVaultFactory.abi, functionName: "tokens" }); const last = [...list].reverse().slice(0, 8);
     const rows = await Promise.all(last.map(async (t) => [t, await chain.pub.readContract({ address: t, abi: tokenAbi, functionName: "name" }), await chain.pub.readContract({ address: f, abi: F.LaunchVaultFactory.abi, functionName: "vaultOf", args: [t] })]));
-    if (v === view.visit && rows.length) $("[data-tokens]").innerHTML = step("Launched here", "Each token has its own vault and drops.", `<ul>${rows.map(([t, n, x]) => `<li><a href="#/t/${x}/rewards">${esc(n)}</a>, token ${addr(t)}</li>`).join("")}</ul>`);
+    if (v === view.visit && rows.length) $("[data-tokens]").innerHTML = `<section class="w" style="padding-top:80px;padding-bottom:90px"><h2>Launched here</h2><p class="lead">Each token has its own vault and drops.</p><ul class="plain" style="margin-top:22px">${rows.map(([t, n, x]) => `<li><a href="#/t/${x}/rewards">${esc(n)}</a>, token ${addr(t)}</li>`).join("")}</ul></section>`;
   } catch (e) { console.error(e); }
 }
 
