@@ -1,6 +1,7 @@
 // Shared page parts.
 import * as chain from "./chain.js";
 import { nym, wanted } from "./nym.js";
+import { connect, account } from "./wallets.js";
 
 export const $ = (q, el = document) => el.querySelector(q);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -22,11 +23,11 @@ export function shell(here, tone, body) {
     <footer class="end"><div><p class="big">Private rewards, public rules.</p><p>Runs on BNB testnet with test money. The contracts have not been audited.</p></div>
     <nav aria-label="More">${link("how", "#/how", "How it works")}<a href="#/launch">Launch a token</a><a href="${REPO}" target="_blank" rel="noreferrer">Code on GitHub</a>${v ? `<a href="${chain.EXPLORER}/address/${v.vault}" target="_blank" rel="noreferrer">Vault contract</a>` : ""}<a href="#/privacy" data-nym></a></nav></footer>`;
   nymLine();
-  $("[data-connect]").onclick = (e) => act(e.currentTarget, "Connecting", chain.connect, null);
+  $("[data-connect]").onclick = () => (chain.wallet.address ? account() : connect());
 }
 /** Runs one action: locks its button, shows progress, always ends in a clear message. */
 export async function act(btn, busy, fn, say) {
-  const label = btn.textContent, tell = say || ((m) => alert(m.replace(/<[^>]+>/g, "")));
+  const label = btn.textContent, tell = say;
   btn.disabled = true; btn.textContent = busy;
   try { await fn(tell); } catch (e) { console.error(e); tell(esc(chain.explain(e)), true); }
   finally { if (btn.isConnected) { btn.disabled = false; if (btn.textContent === busy) btn.textContent = label; } }

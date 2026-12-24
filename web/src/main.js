@@ -5,11 +5,17 @@ import { City } from "./city.js";
 import * as chain from "./chain.js";
 import { nym, onNym, wanted, want, goPrivate, leaks, compareRoutes } from "./nym.js";
 import { $, esc, tx, addr, shell, act, step, view, nymLine } from "./ui.js";
+import { connect } from "./wallets.js";
 import { home } from "./home.js";
 import { how } from "./how.js";
 
 // ---------- a real drop ----------
+const kept = new Map(); // a closed drop never changes, so read it once
 async function loadDrop(id) {
+  const key = `${chain.vault().vault}/${id}`; if (kept.has(key)) return kept.get(key);
+  const d = await readDrop(id); if (d.closed) kept.set(key, d); return d;
+}
+async function readDrop(id) {
   const [d, wallets, insiders, project] = await Promise.all([chain.read("getDrop", [id]), chain.read("walletsOf", [id]), chain.read("insiders"), chain.read("project")]);
   const handles = await Promise.all(wallets.map((w) => chain.read("amountOf", [id, w])));
   return { id, ...d, wallets, handles, insiderSet: new Set(insiders), project };
@@ -28,11 +34,13 @@ async function rewards(pick) {
   if (!d.wallets.length) return empty(`Drop ${id + 1} is open.`, "Nobody has been paid in it yet.", runs ? `<a class="btn main" href="${chain.base()}project">Pay holders</a>` : "");
   const known = new Map(); let mode = mine >= 0 ? "holder" : "public";
   const limit = d.limit;
-  shell("rewards", mode, `<main class="stage"><canvas role="img"></canvas><div class="say"><h1></h1><p></p></div><div class="foot">
+  shell("rewards", mode, `<main><section class="stage"><canvas role="img"></canvas><div class="say"><h1></h1><p></p></div><div class="foot">
     <div><p class="note" style="margin-bottom:10px">Drop ${id + 1}, ${d.wallets.length} wallets</p><div class="row" role="group" aria-label="Look at this drop as">
     <button class="btn" data-mode="public">Public</button>${mine >= 0 ? `<button class="btn" data-mode="holder">My reward</button>` : ""}${runs ? `<button class="btn" data-mode="project">Project</button>` : ""}</div>
     ${count > 1 ? `<p class="small" style="margin-top:12px">Other drops: ${Array.from({ length: count }, (_, i) => i).filter((i) => i !== id).slice(-6).map((i) => `<a href="${chain.base()}rewards/${i}">${i + 1}</a>`).join(", ")}</p>` : ""}</div>
-    <div class="side"><p class="note" role="status"></p><button class="btn main" data-go></button><div class="facts"></div></div></div></main>`);
+    <div class="side"><p class="note" role="status"></p><button class="btn main" data-go></button><div class="facts"></div></div></div></section>
+    <section class="band pink"><div class="in"><h2>Check this drop yourself</h2><p class="lede">This is everything a stranger can see. Each amount is a sealed code that only the holder and the team can open.</p><div data-paid></div></div></section></main>`);
+  paid(d, v);
   const cols = () => d.wallets.map((w, i) => { const a = known.get(i); return { who: chain.short(w), me: i === mine, share: a == null ? null : Number(a) / Number(limit), label: a == null ? "" : chain.bnb(a), alert: runs && a === 0n ? "Paid 0" : null }; });
   view.city = new City($("canvas"), cols(), mode, `Limit ${chain.bnb(limit)}`);
   const facts = $(".facts"); let totals = "Totals open when the drop closes.";
@@ -50,17 +58,40 @@ async function rewards(pick) {
   };
   document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { mode = b.dataset.mode; draw(); }));
   $("[data-go]").onclick = (e) => {
-    if (mode === "public") return act(e.currentTarget, "Connecting", chain.connect, (m) => draw(m));
+    if (mode === "public") return act(e.currentTarget, "Connecting", connect, (m) => draw(m));
     act(e.currentTarget, "Opening", async () => {
       await goPrivate((m) => ($(".side .note").textContent = m)); if (v !== view.visit) return;
       const want = mode === "holder" ? [mine] : d.wallets.map((_, i) => i);
       $(".side .note").textContent = "Sign the message in your wallet. Opening can take up to a minute the first time.";
       const out = await chain.decrypt(want.map((i) => ({ handle: d.handles[i], contract: chain.vault().vault }))); if (v !== view.visit) return;
-      want.forEach((i) => known.set(i, BigInt(out[d.handles[i]]))); draw(mode === "holder" ? `You got <strong>${chain.bnb(known.get(mine))}</strong>.` : "");
+      want.forEach((i) => known.set(i, BigInt(out[d.handles[i]]))); draw(mode === "holder" ? `You got <strong>${chain.bnb(known.get(mine))}</strong>. <a href="${share()}" target="_blank" rel="noreferrer">Share it on X without the amount</a>` : "");
     }, (m) => v === view.visit && draw(m));
   };
   draw();
   if (d.closed) { totals = "Opening the totals."; draw(); try { const t = await chain.openTotals([d.total, d.insiderTotal]); if (v !== view.visit) return; totals = `<span>Total <strong>${chain.bnb(BigInt(t[d.total]))}</strong></span><span>Insiders <strong>${chain.bnb(BigInt(t[d.insiderTotal]))}</strong></span>`; } catch (e) { console.error(e); totals = "The totals couldn't be opened just now. Reload to try again."; } if (v === view.visit) facts.innerHTML = totals; }
+}
+
+const share = () => `https://x.com/intent/post?text=${encodeURIComponent("I just got a token reward on BNB testnet and nobody can see how much. Private rewards, public rules.")}&url=${encodeURIComponent(location.origin)}`;
+
+/** Every paid wallet, what the chain stores for it, and public signs that it may belong to the team. */
+async function paid(d, v, all) {
+  const SHOW = 25, list = all ? d.wallets : d.wallets.slice(0, SHOW), el = $("[data-paid]");
+  const draw = (facts) => {
+    let flagged = 0;
+    const rows = list.map((w, i) => {
+      const f = facts?.[i], named = d.insiderSet.has(w), signs = [];
+      if (!named && w === d.project) signs.push("This is the team's own wallet");
+      if (f && !named) { if (f.contract) signs.push("A contract, not a person's wallet"); else if (!f.uses) signs.push("Never sent a transaction"); if (f.holds === false) signs.push("Holds none of this token"); }
+      if (signs.length) flagged++;
+      return `<tr><th scope="row">${addr(w)}</th><td><code>${d.handles[i].slice(0, 10)}…${d.handles[i].slice(-6)}</code></td><td>${named ? "Named insider" : signs.length ? `<strong class="sign">${signs.join(". ")}</strong>` : facts ? "Nothing unusual" : "Checking"}</td></tr>`;
+    }).join("");
+    el.innerHTML = `<div class="tablebox"><table><thead><tr><th scope="col">Paid wallet</th><th scope="col">Amount, as stored onchain</th><th scope="col">Public signs</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${facts ? `<p class="lede">${flagged ? `${flagged} ${flagged === 1 ? "wallet has a sign" : "wallets have signs"} worth asking the team about.` : "None of these wallets stands out."} Signs are hints, not proof. New users have fresh wallets too.</p>` : ""}${list.length < d.wallets.length ? `<button class="btn" data-all>Show all ${d.wallets.length} wallets</button>` : ""}`;
+    const more = $("[data-all]", el); if (more) more.onclick = () => paid(d, v, true);
+  };
+  draw();
+  try { const f = await chain.facts(list); if (v === view.visit && el.isConnected) draw(f); }
+  catch (e) { console.error(e); if (v === view.visit) el.insertAdjacentHTML("beforeend", `<p class="small">The wallet checks didn't load. Reload to try again.</p>`); }
 }
 
 // ---------- run a drop ----------
@@ -100,7 +131,7 @@ async function testDrop(say) {
 async function project() {
   const v = view.visit, me = chain.wallet.address; let tokenName = "";
   const frame = (body) => { shell("project", "project", `<main class="page"><h1>${tokenName ? `Run a drop for ${esc(tokenName)}` : "Run a drop"}</h1><p>This page is for the team. Set the rules in public, then pay holders amounts that only they can see.</p>${body}</main>`); };
-  if (!me) { frame(step("Connect", "Use the wallet that will run the vault.", `<button class="btn main" data-c>Connect wallet</button><p class="status" role="status"></p>`)); $("[data-c]").onclick = (e) => act(e.currentTarget, "Connecting", chain.connect, (m) => ($(".status").innerHTML = m)); return; }
+  if (!me) { frame(step("Connect", "Use the wallet that will run the vault.", `<button class="btn main" data-c>Connect wallet</button><p class="status" role="status"></p>`)); $("[data-c]").onclick = (e) => act(e.currentTarget, "Connecting", connect, (m) => ($(".status").innerHTML = m)); return; }
   if (!chain.vault()) {
     frame(step("Create the vault", "Two approvals in your wallet. Together they use about 0.0005 test BNB.", `<button class="btn main" data-c>Create the vault</button><p class="status" role="status"></p>`));
     $("[data-c]").onclick = (e) => act(e.currentTarget, "Creating", async (say) => { await chain.deploy(say); route(); }, (m) => { const s = $(".status"); if (s) s.innerHTML = m; });

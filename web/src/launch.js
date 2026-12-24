@@ -3,6 +3,7 @@ import { parseAbi, encodeAbiParameters, encodeDeployData, keccak256, toHex, form
 import F from "./flap.json";
 import * as chain from "./chain.js";
 import { goPrivate } from "./nym.js";
+import { connect } from "./wallets.js";
 import { $, esc, tx, addr, shell, act, step, view } from "./ui.js";
 
 const PORTAL = "0x000042108465206185A077Edc3F3fd2b49060000", TOKEN_IMPL = "0x7777c57ff7dc441c1715b2e36fa581c48B782222";
@@ -104,7 +105,7 @@ export async function launch() {
       <li class="${r.tax ? "lit" : ""}">${r.tax ? `<strong>${bnb(r.tax)} reached the vault.</strong> It can only leave as private rewards.` : "<strong>No tax reached the vault yet.</strong> Flap collects it in batches, so this tax rate needs more trading."}</li></ol>
       <p class="small">Simulated at block ${r.block} of BNB testnet. Nothing was spent and no token was created.</p>`;
   }, tell); };
-  $("[data-real]").onclick = (e) => act(e.currentTarget, "Working", chain.wallet.address ? () => realLaunch(readForm(), say($("[data-real]"))) : chain.connect, say(e.currentTarget));
+  $("[data-real]").onclick = (e) => act(e.currentTarget, "Working", chain.wallet.address ? () => realLaunch(readForm(), say($("[data-real]"))) : connect, say(e.currentTarget));
   minimum().then((m) => { if (v === view.visit) $("[data-need]").innerHTML = `Flap needs at least <strong>${bnb(m)}</strong> for the trading pool, and it stays there for good. You'll approve ${factory() ? "once" : "twice"}.`; }).catch((e) => { console.error(e); if (v === view.visit) $("[data-need]").textContent = chain.explain(e); });
   const f = factory(); if (f) try {
     const list = await chain.pub.readContract({ address: f, abi: F.LaunchVaultFactory.abi, functionName: "tokens" }); const last = [...list].reverse().slice(0, 8);

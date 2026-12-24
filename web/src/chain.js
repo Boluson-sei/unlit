@@ -1,5 +1,5 @@
 // Everything that touches the wallet, BNB testnet or Zama.
-import { createPublicClient, createWalletClient, custom, http, getAddress, formatUnits, parseUnits, BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
+import { createPublicClient, createWalletClient, custom, http, getAddress, formatUnits, parseUnits, parseAbi, BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
 import { bscTestnet } from "viem/chains";
 import C from "./contracts.json";
 import live from "./deployed.json";
@@ -13,33 +13,43 @@ export const units = (text) => { const t = String(text).trim(); if (!/^\d+(\.\d{
 export const bnb = (u) => `${formatUnits(u, 6)} BNB`;
 export const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
-// Wallets announce themselves (EIP-6963), so Rabby is found even next to MetaMask.
-const found = new Map();
-addEventListener("eip6963:announceProvider", (e) => found.set(e.detail.info.rdns, e.detail));
-dispatchEvent(new Event("eip6963:requestProvider"));
-const provider = () => (found.get("io.rabby") || [...found.values()][0])?.provider || window.ethereum;
+// Wallets announce themselves (EIP-6963), so several can live in one browser and the person picks.
+const found = new Map(), finders = new Set(), LAST = "unlit.wallet";
+addEventListener("eip6963:announceProvider", (e) => { const { info, provider } = e.detail || {}; if (!info?.rdns || !provider) return; const isNew = !found.has(info.rdns); found.set(info.rdns, { id: info.rdns, name: info.name, icon: info.icon, provider }); if (isNew) finders.forEach((f) => f()); });
+export const lookForWallets = () => dispatchEvent(new Event("eip6963:requestProvider"));
+export const onFound = (f) => { finders.add(f); return () => finders.delete(f); };
+lookForWallets();
+export function wallets() {
+  if (!found.size && window.ethereum) return [{ id: "injected", name: window.ethereum.isMetaMask ? "MetaMask" : "Browser wallet", provider: window.ethereum }];
+  return [...found.values()].sort((x, y) => x.name.localeCompare(y.name));
+}
+const remember = (id) => { try { localStorage.setItem(LAST, id); } catch {} };
 
-export const wallet = { address: null, client: null };
-const changed = new Set();
+export const wallet = { address: null, client: null, name: null };
+const changed = new Set(), bound = new Set();
 export const onWallet = (fn) => changed.add(fn);
-let bound = null;
-function use(p, accounts) {
-  wallet.address = accounts?.[0] ? getAddress(accounts[0]) : null;
+let current = null;
+function use(w, accounts) {
+  current = w?.provider || null; const p = current;
+  wallet.address = accounts?.[0] ? getAddress(accounts[0]) : null; wallet.name = wallet.address ? w.name : null;
   wallet.client = wallet.address ? createWalletClient({ account: wallet.address, chain: bscTestnet, transport: custom(p) }) : null;
   sdkFor = null;
-  if (bound !== p) { bound = p; p.on?.("accountsChanged", (a) => use(p, a)); }
+  if (p && !bound.has(p)) { bound.add(p); p.on?.("accountsChanged", (a) => { if (current === p) use(w, a); }); }
   changed.forEach((f) => f());
 }
-export async function connect() {
-  const p = provider();
-  if (!p) throw new Error("No wallet found. Install Rabby in this browser, then reload the page.");
-  use(p, await p.request({ method: "eth_requestAccounts" }));
+export async function connectTo(w) {
+  const a = await w.provider.request({ method: "eth_requestAccounts" });
+  if (!a?.length) throw new Error("The wallet didn't share an address. Unlock it and try again.");
+  remember(w.id); use(w, a);
   await rightChain();
 }
+export function disconnect() { remember("none"); use(null, null); }
 export async function reconnect() {
   await new Promise((r) => setTimeout(r, 150));
-  const p = provider(); if (!p) return;
-  try { const a = await p.request({ method: "eth_accounts" }); if (a?.length) use(p, a); } catch {}
+  let last = null; try { last = localStorage.getItem(LAST); } catch {}
+  if (last === "none") return;
+  const all = wallets(), w = last ? all.find((x) => x.id === last) : all.find((x) => x.id === "io.rabby") || all[0]; if (!w) return;
+  try { const a = await w.provider.request({ method: "eth_accounts" }); if (a?.length) use(w, a); } catch {}
 }
 async function rightChain() {
   if ((await wallet.client.getChainId()) === bscTestnet.id) return;
@@ -48,6 +58,7 @@ async function rightChain() {
 }
 
 // --- contracts ---
+const TOKEN = parseAbi(["function taxToken() view returns (address)", "function balanceOf(address) view returns (uint256)"]);
 const KEY = "unlit.vault.v1";
 let chosen = null; // the vault of a launched token, when one is open
 export const useVault = (address) => { chosen = address ? getAddress(address) : null; };
@@ -99,6 +110,15 @@ export const launchFactory = live.factory || null;
 export const privateToken = live.bnbToken;
 export const waiting = () => pub.getBalance({ address: vault().vault });
 export const potHandle = () => pub.readContract({ address: vault().bnbToken, abi: C.PrivateBNB.abi, functionName: "confidentialBalanceOf", args: [vault().vault] });
+
+/** Public facts about paid wallets. They can hint at an insider nobody named, and never prove it. */
+export async function facts(list) {
+  const token = chosen ? await pub.readContract({ address: chosen, abi: TOKEN, functionName: "taxToken" }) : null;
+  return Promise.all(list.map(async (address) => {
+    const [uses, code, held] = await Promise.all([pub.getTransactionCount({ address }), pub.getCode({ address }), token ? pub.readContract({ address: token, abi: TOKEN, functionName: "balanceOf", args: [address] }) : null]);
+    return { uses, contract: !!code && !code.startsWith("0xef0100"), holds: held == null ? null : held > 0n }; // 0xef0100 marks a normal wallet with smart features
+  }));
+}
 
 // --- Zama ---
 let sdkFor = null;

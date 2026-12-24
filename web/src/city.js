@@ -35,7 +35,7 @@ export class City {
   target(c) {
     const shown = c.share != null && (this.mode === "project" || (this.mode === "holder" && c.me));
     if (!shown) return [FLAT, 0, 0];
-    return [Math.max(0.03, Math.min(1, c.share) * CAP), 1, c.alert ? 1 : 0];
+    return [Math.max(0.03, Math.min(1, c.share) * CAP), 1, c.alert || c.over ? 1 : 0];
   }
   frame() {
     const el = this.el, W = el.clientWidth, H = el.clientHeight, d = Math.min(2, devicePixelRatio || 1), N = this.n;

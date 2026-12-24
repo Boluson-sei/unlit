@@ -21,6 +21,6 @@ export function how() {
       <div><dt>Flap launches the token</dt><dd>It pays trading tax into the vault. Without it, the team would have to fund rewards by hand, and could simply stop.</dd></div>
       <div><dt>Zama hides the amounts</dt><dd>It lets the contract add and compare encrypted numbers. Without it, the limit could only be checked by showing every amount.</dd></div>
       <div><dt>Nym hides where you are</dt><dd>It mixes your requests with other people's. Without it, the servers that answer you could tie your wallet to your IP address.</dd></div></dl>`)}
-    ${step("What it can't do", "Good to know before you rely on it.", `<ul><li>It can't catch an insider the team didn't name. Paid wallets are public so that people can check.</li><li>Your wallet still shows up as paid. Only the amount is private.</li><li>Turning private BNB back into normal BNB makes that amount public.</li><li>The team can see every amount it sent.</li></ul>`)}
+    ${step("What it can't do", "Good to know before you rely on it.", `<ul><li>It can't catch an insider the team didn't name. Each drop page points out paid wallets that look unusual, but those are hints.</li><li>Your wallet still shows up as paid. Only the amount is private.</li><li>Turning private BNB back into normal BNB makes that amount public.</li><li>The team can see every amount it sent.</li></ul>`)}
     <div class="row" style="margin-top:44px"><a class="btn main" href="#/rewards">Look at a real drop</a><a class="btn" href="#/launch">Rehearse a launch</a></div></main>`);
 }

@@ -31,7 +31,7 @@ Live app: https://unlit-five.vercel.app
 
 ## Limits to know about
 
-- Only declared insiders are counted. Undeclared wallets are not detected.
+- Only declared insiders are counted. Each drop page points out paid wallets with public signs worth a question: the team's own wallet, wallets that never sent a transaction, contracts, and wallets that hold none of the launched token. These are hints, not proof.
 - If a drop pays a single insider, the insiders' total is that insider's amount.
 - A drop needs 3 paid holders before it can close, because the total of a smaller one would give amounts away.
 - Turning private BNB back into normal BNB makes that amount public.
