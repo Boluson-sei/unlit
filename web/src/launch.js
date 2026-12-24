@@ -61,6 +61,7 @@ async function rehearse(form, say) {
 }
 
 function readForm() {
+  const blank = ["#name", "#symbol"].map((q) => $(q)).find((el) => !el.value.trim()); blank?.focus();
   const need = (x, m) => { if (!x) throw new Error(m); return x; };
   const name = need($("#name").value.trim(), "Give the token a name."), symbol = need($("#symbol").value.trim(), "Give the token a symbol.");
   need(name.length <= 40 && /^[\x20-\x7e]+$/.test(name), "Use up to 40 plain letters, numbers or spaces for the name."); need(/^[A-Za-z0-9]{2,12}$/.test(symbol), "Use 2 to 12 letters or numbers for the symbol.");
@@ -90,7 +91,7 @@ const draft = {};
 export async function launch() {
   const v = view.visit;
   shell("launch", `<section class="w pg"><div class="make"><div><h1>Launch a token with fair rewards</h1><p class="lead">It launches on Flap with its own reward vault. Trading tax pays for the rewards, and nobody can go over the limit.</p>
-      <div class="pair"><label class="field">Name<input id="name" value="Harbor Lights" maxlength="40"></label><label class="field">Symbol<input id="symbol" value="HARBOR" maxlength="12"></label></div>
+      <div class="pair"><label class="field">Name<input id="name" maxlength="40" autocomplete="off"></label><label class="field">Symbol<input id="symbol" maxlength="12" autocomplete="off" autocapitalize="characters"></label></div>
       <label class="field"><span class="line"><span>Tax on each trade</span><output data-tax></output></span><input id="tax" type="range" min="1" max="10" step="0.5" value="5"></label>
       <label class="field">Insider wallets, one per line<textarea id="insiders" style="min-height:104px" spellcheck="false" placeholder="Leave empty if there are none"></textarea><span class="small" style="font-weight:400">You always count as an insider yourself. Everyone can see this list.</span></label>
       <div class="do"><div class="row"><button class="btn main" data-try>Rehearse the launch</button><span>Free, and no wallet needed</span></div><p class="status" role="status"></p></div></div>
@@ -98,7 +99,7 @@ export async function launch() {
       <section class="pan mint" data-result><h3>Try it before you spend anything</h3><p style="margin-top:12px">A rehearsal runs the whole launch and some trades against Flap's live testnet contracts, then throws the result away. You see how much tax would reach the vault.</p></section></div></div></section>
     <section class="band sun"><div class="w" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:26px 60px"><div style="flex:1 1 420px"><h2>Ready for the real one?</h2><p data-need style="margin-top:16px;max-width:48ch;font-size:19px">Checking what Flap needs.</p></div><div class="do"><button class="btn ink" data-real>${chain.wallet.address ? "Launch on testnet" : "Connect wallet"}</button><p class="status" role="status" style="max-width:44ch"></p></div></div></section>
     <div data-tokens></div>`);
-  const paint = () => { const s = $("#symbol").value.trim() || "TOKEN"; $("[data-name]").textContent = $("#name").value.trim() || "Your token"; $("[data-symbol]").textContent = s; $("[data-symbol]").classList.toggle("long", s.length > 7); $("[data-tax]").textContent = `${$("#tax").value}%`; $("[data-pays]").textContent = `${$("#tax").value}% tax on every trade pays for rewards`; };
+  const paint = () => { const s = $("#symbol").value.trim(); $("[data-name]").textContent = $("#name").value.trim(); $("[data-symbol]").textContent = s || "\u00a0"; /* blank until someone types */ $("[data-symbol]").classList.toggle("long", s.length > 7); $("[data-tax]").textContent = `${$("#tax").value}%`; $("[data-pays]").textContent = `${$("#tax").value}% tax on every trade pays for rewards`; };
   for (const id of ["name", "symbol", "tax", "insiders"]) { const el = $(`#${id}`); if (draft[id] != null) el.value = draft[id]; el.oninput = () => { draft[id] = el.value; paint(); }; } // connecting a wallet redraws the page
   paint();
   const say = (b) => { const s = $(".status", b.closest(".do")); return (m, bad) => { if (v !== view.visit) return; s.innerHTML = m; s.classList.toggle("bad", !!bad); }; };
