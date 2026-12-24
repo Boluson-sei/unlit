@@ -80,8 +80,6 @@ Put `LaunchVaultFactory` in a launch's VAULT fee slot and the token is born with
 
 - A real Flap launch on testnet. The launch page is ready, but so far it has only run as a rehearsal.
 
-- A warning for wallets linked to the project but not declared.
-
 ## Run it
 
 ```bash
