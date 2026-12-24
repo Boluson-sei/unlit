@@ -87,11 +87,7 @@ contract RewardVault {
     function declareInsiders(address[] calldata wallets) external onlyProject {
         if (_isOpen()) revert DropStillOpen();
         for (uint256 i; i < wallets.length; ++i) {
-            if (wallets[i] == address(0)) revert BadWallet();
-            if (isInsider[wallets[i]]) continue;
-            isInsider[wallets[i]] = true;
-            _insiders.push(wallets[i]);
-            emit InsiderDeclared(wallets[i]);
+            _declare(wallets[i]);
         }
     }
 
@@ -142,7 +138,7 @@ contract RewardVault {
         emit DropClosed(dropId, FHE.toBytes32(d.total), FHE.toBytes32(d.insiderTotal));
     }
 
-    function dropCount() external view returns (uint256) {
+    function dropCount() public view returns (uint256) {
         return _drops.length;
     }
 
@@ -155,13 +151,21 @@ contract RewardVault {
         return _wallets[dropId];
     }
 
-    function insiders() external view returns (address[] memory) {
+    function insiders() public view returns (address[] memory) {
         return _insiders;
     }
 
     /// @notice Encrypted amount a wallet got. Only that wallet and the project can decrypt it.
     function amountOf(uint256 dropId, address wallet) external view returns (euint64) {
         return _amounts[dropId][wallet];
+    }
+
+    function _declare(address wallet) internal {
+        if (wallet == address(0)) revert BadWallet();
+        if (isInsider[wallet]) return;
+        isInsider[wallet] = true;
+        _insiders.push(wallet);
+        emit InsiderDeclared(wallet);
     }
 
     function _isOpen() private view returns (bool) {
