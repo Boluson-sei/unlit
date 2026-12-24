@@ -12,6 +12,8 @@
     "@nymproject/mix-fetch": "^3.1.2",
     "@tanstack/query-core": "^5.0.0",
     "@zama-fhe/sdk": "3.10.0",
+    "gsap": "^3.15.1",
+    "three": "^0.188.0",
     "viem": "^2.58.13"
   },
   "devDependencies": {

@@ -1,6 +1,11 @@
-import { art } from "./iso.js";
-import { STEPS } from "./home.js";
 import { shell, step } from "./ui.js";
+const STEPS = [
+  ["launch", "Launch a token on Flap", "The token is created with its own reward vault. The team names its insider wallets for everyone to see."],
+  ["tax", "Trading fills the pot", "A share of the tax on every trade goes to the vault in BNB. It can only leave as rewards."],
+  ["rules", "The team sets a limit", "It is the most one wallet can get. Once a drop opens, nobody can change it."],
+  ["seal", "Rewards go out sealed", "Amounts are encrypted in the browser. The contract checks the limit without ever seeing a number. Anything over it pays 0."],
+  ["open", "You open yours", "Sign once and your amount appears for you alone. When the drop closes, both totals open to everyone."],
+];
 
 const DETAIL = [
   "Flap creates the token and its trading pool in one transaction, and calls Unlit's factory to create the vault. Nobody can upgrade the vault, and BNB can only leave it as rewards.",
@@ -14,8 +19,8 @@ const SEES = [
   ["Total and insider total", "When it closes", "Yes", "When it closes"],
 ];
 export function how() {
-  shell("how", "public", `<main class="page"><h1>How Unlit works</h1><p>Follow one reward from a trade to your wallet. No technical knowledge needed.</p>
-    <ol class="trail">${STEPS.map(([a, t, x], i) => `<li>${art[a]()}<div><h2>${t}</h2><p>${x}</p><p class="deep">${DETAIL[i]}</p></div></li>`).join("")}</ol>
+  shell("how", "public", `<main class="page how"><h1>How Unlit works</h1><p>Follow one reward from a trade to your wallet. No technical knowledge needed.</p>
+    <ol class="trail">${STEPS.map(([a, t, x], i) => `<li><img src="/art/${a}.webp" loading="lazy" alt=""><div><h2>${t}</h2><p>${x}</p><p class="deep">${DETAIL[i]}</p></div></li>`).join("")}</ol>
     ${step("Who sees what", "The same drop, seen by three different people.", `<div class="tablebox"><table><thead><tr><td></td><th scope="col">You</th><th scope="col">The team</th><th scope="col">Everyone</th></tr></thead><tbody>${SEES.map(([h, ...c]) => `<tr><th scope="row">${h}</th>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
     ${step("What each part does", "Three tools, one job each. Take one away and something leaks.", `<dl class="parts">
       <div><dt>Flap launches the token</dt><dd>It pays trading tax into the vault. Without it, the team would have to fund rewards by hand, and could simply stop.</dd></div>

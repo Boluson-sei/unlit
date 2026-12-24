@@ -76,6 +76,10 @@ Put `LaunchVaultFactory` in a launch's VAULT fee slot and the token is born with
 
 **Rehearsal.** Flap needs $750 of liquidity per launch (1.25 test BNB at its testnet price). The app can run the whole launch as a read-only call against the live Portal and pool on BNB testnet: launch, trades, and tax reaching the vault. On Dec 24, 2026, 0.76 BNB of trades at 5% tax put 0.032 BNB in the vault.
 
+## Interface
+
+One 3D city carries the site (`web/src/city3d.js`, three.js). Each block is a wallet, height is the amount, and the frame is the limit. The home page tells the story by scroll with GSAP ScrollTrigger, and real drops, the launch form and the Privacy page use the same scene. Browsers without WebGL get the flat version (`web/src/city.js`), and reduced motion is respected.
+
 ## Not built yet
 
 - A real Flap launch on testnet. The launch page is ready, but so far it has only run as a rehearsal.

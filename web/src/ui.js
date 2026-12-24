@@ -11,11 +11,13 @@ export const tx = (h) => `<a href="${chain.EXPLORER}/tx/${h}" target="_blank" re
 export const addr = (a) => `<a href="${chain.EXPLORER}/address/${a}" target="_blank" rel="noreferrer">${chain.short(a)}</a>`;
 export const view = { city: null, visit: 0 };
 export const REPO = "https://github.com/Boluson-sei/unlit";
+/** A page heading with a live 3D scene beside it. */
+export const head = (title, text, label) => `<div class="head"><div><h1>${title}</h1><p>${text}</p></div><div class="vig"><canvas role="img" aria-label="${label}"></canvas></div></div>`;
 export const step = (title, text, body) => `<section class="step"><div><h2>${title}</h2><p>${text}</p></div><div class="do">${body}</div></section>`;
 
 export function shell(here, tone, body) {
   document.body.dataset.tone = tone;
-  view.city?.destroy(); view.city = null;
+  view.clean?.(); view.clean = null; view.city?.destroy(); view.city = null;
   const at = (p) => (here === p ? ' aria-current="page"' : "");
   const link = (p, href, text) => `<a href="${href}"${at(p)}>${text}</a>`, b = chain.base(), v = chain.vault();
   app.innerHTML = `<header class="top">${LOGO}<nav aria-label="Main">${link("how", "#/how", "How it works")}${link("rewards", `${b}rewards`, "My reward")}${link("project", `${b}project`, "Run a drop")}${link("launch", "#/launch", "Launch a token")}${link("privacy", "#/privacy", "Privacy")}</nav>

@@ -1,10 +1,10 @@
 import "@fontsource-variable/archivo/wdth.css";
 import "./style.css";
 import { isAddress, getAddress, zeroHash } from "viem";
-import { City } from "./city.js";
+import { Stage, sampleCols } from "./stage.js";
 import * as chain from "./chain.js";
 import { nym, onNym, wanted, want, goPrivate, leaks, compareRoutes } from "./nym.js";
-import { $, esc, tx, addr, shell, act, step, view, nymLine } from "./ui.js";
+import { $, esc, tx, addr, shell, act, step, view, nymLine, head } from "./ui.js";
 import { connect } from "./wallets.js";
 import { home } from "./home.js";
 import { how } from "./how.js";
@@ -42,7 +42,7 @@ async function rewards(pick) {
     <section class="band pink"><div class="in"><h2>Check this drop yourself</h2><p class="lede">This is everything a stranger can see. Each amount is a sealed code that only the holder and the team can open.</p><div data-paid></div></div></section></main>`);
   paid(d, v);
   const cols = () => d.wallets.map((w, i) => { const a = known.get(i); return { who: chain.short(w), me: i === mine, share: a == null ? null : Number(a) / Number(limit), label: a == null ? "" : chain.bnb(a), alert: runs && a === 0n ? "Paid 0" : null }; });
-  view.city = new City($("canvas"), cols(), mode, `Limit ${chain.bnb(limit)}`);
+  view.city = new Stage($("canvas"), cols(), mode, `Limit ${chain.bnb(limit)}`, { host: $(".stage"), rise: true, view: innerWidth > 820 ? { x: 0.17, y: 0.05, dist: d.wallets.length < 30 ? 1.32 : 1.1 } : { y: -0.02, dist: 1.1 } });
   const facts = $(".facts"); let totals = "Totals open when the drop closes.";
   const draw = (msg) => {
     document.body.dataset.tone = mode;
@@ -130,7 +130,7 @@ async function testDrop(say) {
 }
 async function project() {
   const v = view.visit, me = chain.wallet.address; let tokenName = "";
-  const frame = (body) => { shell("project", "project", `<main class="page"><h1>${tokenName ? `Run a drop for ${esc(tokenName)}` : "Run a drop"}</h1><p>This page is for the team. Set the rules in public, then pay holders amounts that only they can see.</p>${body}</main>`); };
+  const frame = (body) => { shell("project", "project", `<main class="page">${head(tokenName ? `Run a drop for ${esc(tokenName)}` : "Run a drop", "This page is for the team. Set the rules in public, then pay holders amounts that only they can see.", "Your drop as a city. Each block is a wallet, and the frame is the limit.")}${body}</main>`); view.city = new Stage($(".vig canvas"), sampleCols().slice(0, 36).map((c) => ({ ...c, me: false, bad: false })), "project", "Limit per wallet", { small: true, rise: true, view: { cap: 1, el: 0.46, dist: 1.12, y: 0.05 } }); };
   if (!me) { frame(step("Connect", "Use the wallet that will run the vault.", `<button class="btn main" data-c>Connect wallet</button><p class="status" role="status"></p>`)); $("[data-c]").onclick = (e) => act(e.currentTarget, "Connecting", connect, (m) => ($(".status").innerHTML = m)); return; }
   if (!chain.vault()) {
     frame(step("Create the vault", "Two approvals in your wallet. Together they use about 0.0005 test BNB.", `<button class="btn main" data-c>Create the vault</button><p class="status" role="status"></p>`));
@@ -174,7 +174,8 @@ async function project() {
   if (list) {
     const isIn = new Set(insiders);
     const show = () => { const rows = parseList(list.value, limit); try { sessionStorage.setItem(KEEP, list.value); } catch {} preview.innerHTML = rows.length ? `<table><thead><tr><th scope="col">Wallet</th><th scope="col">Amount</th><th scope="col">What happens</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${r.ok ? chain.short(r.who) : esc(String(r.who).slice(0, 16))}${isIn.has(r.who) ? " (insider)" : ""}</th><td>${r.amount == null ? "" : chain.bnb(r.amount)}</td><td class="${r.problem || r.over ? "bad" : ""}">${r.problem || (r.over ? "Over the limit, pays 0" : "Paid in full")}</td></tr>`).join("")}</tbody></table>` : ""; };
-    list.value = sessionStorage.getItem(KEEP) || ""; list.oninput = show; show();
+    const model = () => { const rows = parseList(list.value, limit).filter((r) => r.ok && r.amount != null); if (!rows.length) return; view.city.limitText = `Limit ${chain.bnb(limit)}`; view.city.setCols(rows.map((r) => ({ who: chain.short(r.who), share: r.over ? 0 : Number(r.amount) / Number(limit), label: r.over ? "Pays 0" : chain.bnb(r.amount), over: r.over, alert: r.over && rows.length < 10 ? "Pays 0" : null }))); };
+    list.addEventListener("input", model); list.value = sessionStorage.getItem(KEEP) || ""; model(); list.oninput = show; show();
     on("[data-send]", "Sending", async (say) => {
       const rows = parseList(list.value, limit); need(rows.length, "Add at least one wallet and amount."); need(!rows.some((r) => r.problem), "Fix the lines marked in red first.");
       const batches = Math.ceil(rows.length / 10);
@@ -195,10 +196,12 @@ let flash = null;
 
 // ---------- privacy ----------
 function privacy() {
-  shell("privacy", "holder", `<main class="page"><h1>Who can link you?</h1><p>When you open a reward, Zama and the BNB testnet server have to be asked about your wallet. Without help they also see your IP address. Unlit sends those requests through Nym's mixnet, so they see a wallet, but not where it came from.</p><div data-live></div></main>`);
+  shell("privacy", "holder", `<main class="page">${head("Who can link you?", "Opening a reward means asking servers about your wallet. Normally they'd see your IP address too. Unlit asks through Nym's mixnet, so they see a wallet, but not where it came from.", "A city at night. Fog covers it when the private connection is on.")}<div data-live></div></main>`);
+  view.city = new Stage($(".vig canvas"), sampleCols().slice(0, 81).map((c, i) => ({ ...c, me: i === 50, share: i === 50 ? 0.9 : null, label: "" })), "holder", "", { small: true, rise: true, view: { cap: 0, el: 0.34, dist: 1.02, y: 0.06 } });
   const live = $("[data-live]"); let route = "";
   const draw = () => {
     const on = nym.state === "on", by = new Map();
+    view.city?.set({ mist: !wanted() ? 0 : on ? 1 : nym.state === "connecting" ? 0.45 : 0.12 }); view.city?.setCols(sampleCols().slice(0, 81).map((c, i) => ({ ...c, me: i === 50, share: i === 50 ? 0.9 : null, label: !wanted() ? "Your address shows" : on ? "Your address is hidden" : nym.state === "connecting" ? "Connecting" : "Not connected yet" })));
     for (const e of nym.log) { const k = e.site + e.via, x = by.get(k) || { ...e, n: 0 }; x.n++; by.set(k, x); }
     const via = { nym: "Through Nym", copy: "This site's own copy", direct: "Direct" };
     live.innerHTML = step("Private connection", wanted() ? "It starts by itself before anything that names your wallet." : "You turned it off. Zama and the BNB testnet server can see your IP address.",
