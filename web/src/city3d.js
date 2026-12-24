@@ -1,5 +1,5 @@
 // The city in real 3D. One block per wallet. Every page uses this scene with different settings.
-import { WebGLRenderer, Scene, PerspectiveCamera, InstancedMesh, InstancedBufferAttribute, MeshStandardMaterial, MeshBasicMaterial, MeshDepthMaterial, RGBADepthPacking, DynamicDrawUsage, Object3D, Color, HemisphereLight, DirectionalLight, PointLight, Mesh, PlaneGeometry, ShadowMaterial, LineSegments, BufferGeometry, Float32BufferAttribute, LineDashedMaterial, Vector3, Vector2, Raycaster, Plane, PCFShadowMap, Sprite, SpriteMaterial, CanvasTexture, SRGBColorSpace, DoubleSide } from "three";
+import { WebGLRenderer, Scene, PerspectiveCamera, InstancedMesh, InstancedBufferAttribute, MeshLambertMaterial, MeshStandardMaterial, MeshBasicMaterial, MeshDepthMaterial, RGBADepthPacking, DynamicDrawUsage, Object3D, Color, HemisphereLight, DirectionalLight, PointLight, Mesh, PlaneGeometry, ShadowMaterial, LineSegments, BufferGeometry, Float32BufferAttribute, LineDashedMaterial, Vector3, Vector2, Raycaster, Plane, PCFShadowMap, Sprite, SpriteMaterial, CanvasTexture, SRGBColorSpace, DoubleSide } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 const FLAT = 1.05, CAP = 3.4, STUB = 0.16;
@@ -25,7 +25,7 @@ export class City3D {
     this.el = canvas; this.mode = mode; this.limitText = limitText; this.opts = opts; this.host = opts.host || canvas.parentElement;
     this.p = { ...BASE, ...opts.view }; this.q = { ...this.p }; this.still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const r = (this.r = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" }));
-    r.setClearColor(0, 0); r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
+    r.setClearColor(0, 0); r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; this.fine = 1; this.slow = 0; r.shadowMap.type = PCFShadowMap;
     this.scene = new Scene(); this.cam = new PerspectiveCamera(24, 1, 1, 400);
     this.hemi = new HemisphereLight(); this.sun = new DirectionalLight(); this.lamp = new PointLight(GOLD, 0, 9, 1.6); this.rim = new DirectionalLight("#FF8FC0", 0);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(opts.small ? 1024 : 2048, opts.small ? 1024 : 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 5;
@@ -45,11 +45,11 @@ export class City3D {
     const N = this.n, total = this.cols.length;
     for (const m of this.parts || []) { this.scene.remove(m); m.geometry?.dispose?.(); }
     // Heights are applied in the shader, so rounded edges never stretch and windows keep their size.
-    const geo = new RoundedBoxGeometry(0.84, 1, 0.84, 3, 0.055); geo.translate(0, 0.5, 0);
+    const geo = new RoundedBoxGeometry(0.84, 1, 0.84, 2, 0.055); geo.translate(0, 0.5, 0);
     const attr = (k, n) => geo.setAttribute(k, (this[k] = new InstancedBufferAttribute(new Float32Array(total * n), n).setUsage(DynamicDrawUsage)));
     attr("aH", 1); attr("aD", 1); attr("aTint", 3); attr("aGlow", 1); attr("aSeed", 1); for (let i = 0; i < total; i++) this.aSeed.array[i] = rnd(i);
     const stretch = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aH, aD, aGlow, aSeed; attribute vec3 aTint; varying vec3 vP, vN0, vTint; varying float vGlow, vSeed, vH;").replace("#include <begin_vertex>", "vec3 transformed = position; transformed.y = position.y > .5 ? position.y - 1. + aH : position.y - aD; vP = transformed; vN0 = normal; vTint = aTint; vGlow = aGlow; vSeed = aSeed; vH = aH;"); };
-    const mat = new MeshStandardMaterial({ roughness: 0.58, metalness: 0 });
+    const mat = new MeshLambertMaterial();
     mat.onBeforeCompile = (s) => {
       stretch(s);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
@@ -68,18 +68,18 @@ export class City3D {
     const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }); depth.onBeforeCompile = stretch;
     this.mesh = new InstancedMesh(geo, mat, total); this.mesh.customDepthMaterial = depth; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
     const o = new Object3D(); this.cols.forEach((c, i) => { o.position.set(c.x + 0.5 - N / 2, 0, c.y + 0.5 - N / 2); o.updateMatrix(); this.mesh.setMatrixAt(i, o.matrix); });
-    this.slabMat = new MeshStandardMaterial({ roughness: 0.8, transparent: true });
+    this.slabMat = new MeshLambertMaterial({ transparent: true });
     const sg = new RoundedBoxGeometry(N + 0.5, 0.34, N + 0.5, 4, 0.12); sg.translate(0, -0.17, 0); this.slab = new Mesh(sg, this.slabMat); this.slab.receiveShadow = true;
     this.shade = new Mesh(new PlaneGeometry(N * 6, N * 6), new ShadowMaterial({ opacity: 0.3 })); this.shade.rotation.x = -Math.PI / 2; this.shade.position.y = -0.345; this.shade.receiveShadow = true;
     const h = N / 2 + 0.12, C = [[-h, -h], [h, -h], [h, h], [-h, h]], pts = []; C.forEach((a, i) => { const b = C[(i + 1) % 4]; pts.push(a[0], 0, a[1], b[0], 0, b[1], a[0], 0, a[1], a[0], -1, a[1]); });
     const lg = new BufferGeometry(); lg.setAttribute("position", new Float32BufferAttribute(pts, 3));
     this.lid = new LineSegments(lg, new LineDashedMaterial({ dashSize: 0.16, gapSize: 0.16, transparent: true })); this.lid.computeLineDistances();
     this.glass = new Mesh(new PlaneGeometry(h * 2, h * 2), new MeshBasicMaterial({ transparent: true, opacity: 0, side: DoubleSide, depthWrite: false })); this.glass.rotation.x = -Math.PI / 2;
-    const cg = new RoundedBoxGeometry(0.26, 0.26, 0.26, 2, 0.04); this.coins = new InstancedMesh(cg, new MeshStandardMaterial({ color: GOLD, roughness: 0.35, emissive: hot, emissiveIntensity: 0.25 }), 90); this.coins.castShadow = true; this.coins.frustumCulled = false; this.coins.visible = false;
-    this.mist = Array.from({ length: 26 }, (_, i) => { const s = new Sprite(new SpriteMaterial({ map: softDot(), transparent: true, opacity: 0, depthWrite: false })); s.userData = { a: rnd(i) * 6.28, d: N * (0.12 + 0.62 * rnd(i + 40)), y: 0.4 + 2.4 * rnd(i + 80), s: N * (0.4 + 0.35 * rnd(i + 120)) }; s.visible = false; return s; });
+    const cg = new RoundedBoxGeometry(0.26, 0.26, 0.26, 2, 0.04); this.coins = new InstancedMesh(cg, new MeshStandardMaterial({ color: GOLD, roughness: 0.35, emissive: hot, emissiveIntensity: 0.25 }), 90); this.coins.frustumCulled = false; this.coins.visible = false;
+    this.mist = Array.from({ length: 18 }, (_, i) => { const s = new Sprite(new SpriteMaterial({ map: softDot(), transparent: true, opacity: 0, depthWrite: false })); s.userData = { a: rnd(i) * 6.28, d: N * (0.12 + 0.62 * rnd(i + 40)), y: 0.4 + 2.4 * rnd(i + 80), s: N * (0.4 + 0.35 * rnd(i + 120)) }; s.visible = false; return s; });
     this.parts = [this.mesh, this.slab, this.shade, this.lid, this.glass, this.coins, ...this.mist]; this.scene.add(...this.parts);
     const sc = this.sun.shadow.camera, R = N * 0.86; sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = N * 6; sc.updateProjectionMatrix();
-    this.built = total;
+    this.built = total; this.shadowed = false;
   }
   setCols(cols) {
     const old = new Map((this.cols || []).map((c) => [c.who, c]));
@@ -107,8 +107,10 @@ export class City3D {
   }
   frame(now) {
     const el = this.el, W = el.clientWidth, H = el.clientHeight; if (!W || !H) return false;
+    // Slow device: draw fewer pixels rather than fewer frames.
+    if (this.last && now - this.last < 250) { this.slow += now - this.last > 26 ? 1 : -0.5; if (this.slow < 0) this.slow = 0; if (this.slow > 24 && this.fine > 0.55) { this.fine *= 0.82; this.slow = 0; } }
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016); this.last = now; this.t += dt;
-    const size = new Vector2(); this.r.getSize(size); const dpr = Math.min(this.opts.dpr || (W < 700 ? 1.6 : 1.75), devicePixelRatio || 1); if (size.x !== W || size.y !== H || this.r.getPixelRatio() !== dpr) { this.r.setPixelRatio(dpr); this.r.setSize(W, H, false); }
+    const size = new Vector2(); this.r.getSize(size); const dpr = Math.min(this.opts.dpr || (W < 700 ? 1.6 : 1.75), devicePixelRatio || 1) * this.fine; if (size.x !== W || size.y !== H || this.r.getPixelRatio() !== dpr) { this.r.setPixelRatio(dpr); this.r.setSize(W, H, false); }
     let busy = false; const k = (s) => (this.still ? 1 : 1 - Math.exp(-dt * s));
     const go = (a, b, s, eps = 0.002) => { if (Math.abs(b - a) < eps) return b; busy = true; return lerp(a, b, k(s)); };
     const P = this.p, Q = this.q, T = { ...TONES[this.mode], ...this.over }, N = this.n, to = this._c || (this._c = new Color());
@@ -124,23 +126,25 @@ export class City3D {
     this.sun.position.set(-N * 0.9, N * 1.5, N * 0.55); this.rim.position.set(N, N * 0.5, -N); this.rim.intensity = go(this.rim.intensity, this.mode === "holder" ? 1.5 : 0, 4);
     this.slabMat.color.copy(tone.slab); this.slabMat.opacity = 1 - Q.under * 0.86; this.slab.castShadow = false; this.shade.material.opacity = tone.shadow * (1 - Q.under);
     // blocks
-    let meBlock = null, lampTo = 0;
+    let meBlock = null, lampTo = 0, moved = !this.shadowed;
     this.cols.forEach((c, i) => {
       const g = this.goal(c), near = hover && !c.me ? Math.hypot(c.x - hover.x, c.y - hover.y) : 9;
       c.z = go(c.z, g.h, (c.me || c.alert ? 7 : 4.2) - ((c.x + c.y) / (2 * N)) * 1.6); c.d = go(c.d, c.secret ? Q.under * c.secret * CAP : 0, 6); c.g = go(c.g, g.me, 4); c.dip = go(c.dip, 0.3 * Math.exp((-near * near) / 2.4), 9);
       to.copy(tone.block); if (g.me) to.copy(GOLD); else if (g.red) to.copy(RED); else to.multiplyScalar(0.93 + 0.12 * rnd(i + 7));
+      if (c.sz !== c.z - c.dip) { c.sz = c.z - c.dip; moved = true; }
       if (!c.tint) c.tint = to.clone(); else if (Math.abs(c.tint.r - to.r) + Math.abs(c.tint.g - to.g) + Math.abs(c.tint.b - to.b) > 0.004) { c.tint.lerp(to, k(5)); busy = true; }
       this.aH.array[i] = Math.max(STUB, c.z - c.dip); this.aD.array[i] = c.d; this.aGlow.array[i] = c.g + (c.secret ? Q.under * 0.25 : 0); c.tint.toArray(this.aTint.array, i * 3);
       if (c.me) { meBlock = c; lampTo = c.g; }
     });
     for (const a of [this.aH, this.aD, this.aGlow, this.aTint]) a.needsUpdate = true;
+    if (moved) { this.r.shadowMap.needsUpdate = true; this.shadowed = true; }
     if (meBlock) { this.lamp.position.set(meBlock.x + 0.5 - N / 2, meBlock.z + 0.5, meBlock.y + 0.5 - N / 2); this.lamp.intensity = lampTo * (this.mode === "holder" ? 34 : 0); }
     // limit
     const cy = Q.ceil * CAP; this.lid.position.y = this.glass.position.y = cy; this.lid.scale.y = cy; this.lid.material.color.copy(tone.ink); this.lid.material.opacity = 0.5 * Q.cap; this.lid.visible = this.glass.visible = Q.cap > 0.02;
     this.glass.material.color.set(this.mode === "holder" ? "#FFFFFF" : "#FFFFFF"); this.glass.material.opacity = Q.cap * (this.mode === "holder" ? 0.03 : 0.07);
     // coins fall in while money arrives
     this.coins.visible = Q.coins > 0.01; if (this.coins.visible) { const o = this._o || (this._o = new Object3D()); for (let i = 0; i < 90; i++) { const sp = 0.16 + 0.12 * rnd(i), ph = (rnd(i + 9) + (this.still ? 0 : this.t * sp)) % 1, a = rnd(i + 20) * 6.28, rad = N * 0.46 * Math.sqrt(rnd(i + 33)); o.position.set(Math.cos(a) * rad, lerp(CAP * 3.4, 0.6, ph * ph), Math.sin(a) * rad); o.rotation.set(ph * 7 + i, ph * 5, i); const s = Math.min(1, ph * 6, (1 - ph) * 9) * (rnd(i + 55) < Q.coins ? 1 : 0); o.scale.setScalar(Math.max(0.0001, s)); o.updateMatrix(); this.coins.setMatrixAt(i, o.matrix); } this.coins.instanceMatrix.needsUpdate = true; busy = busy || !this.still; }
-    for (const s of this.mist) { s.visible = Q.mist > 0.01; if (s.visible) { const u = s.userData, a = u.a + (this.still ? 0 : this.t * 0.05); s.position.set(Math.cos(a) * u.d, u.y, Math.sin(a) * u.d); s.scale.set(u.s, u.s * 0.55, 1); s.material.opacity = Q.mist * 0.34; s.material.color.copy(tone.sky); busy = busy || !this.still; } }
+    for (const s of this.mist) { s.visible = Q.mist > 0.01; if (s.visible) { const u = s.userData, a = u.a + (this.still ? 0 : this.t * 0.05); s.position.set(Math.cos(a) * u.d, u.y, Math.sin(a) * u.d); s.scale.set(u.s, u.s * 0.55, 1); s.material.opacity = Q.mist * 0.42; s.material.color.copy(tone.sky); busy = busy || !this.still; } }
     this.r.render(this.scene, this.cam); this.label(W, H, hover); this.frames = (this.frames || 0) + 1;
     return busy;
   }

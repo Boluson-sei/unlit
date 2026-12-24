@@ -231,7 +231,8 @@ addEventListener("hashchange", () => { scrollTo(0, 0); route(); });
 let warmed = false;
 function warmUp() {
   if (warmed || navigator.connection?.saveData) return; warmed = true;
-  setTimeout(() => goPrivate().then(chain.warm).catch(() => {}), 1500);
+  const go = (again) => goPrivate().then(chain.warm).catch(() => again && setTimeout(go, 5000)); // Nym gateways sometimes drop the first try
+  setTimeout(() => go(true), 1500);
 }
 onNym(nymLine);
 chain.onWallet(route);
