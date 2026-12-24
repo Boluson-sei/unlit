@@ -16,12 +16,12 @@ const STEPS = [
     "A drop needs at least 3 paid holders before it can close. With fewer, the total would give individual amounts away.",
     card("Your reward", "0.084 BNB", "", "lit solo")],
 ];
-const SEES = [["Which wallets were paid", "Yes", "Yes", "Yes"], ["The limit per wallet", "Yes", "Yes", "Yes"], ["Your amount", "Yes", "Yes", "No"], ["Other people's amounts", "No", "Yes", "No"], ["Total and insider total", "When it closes", "Yes", "When it closes"]];
+const SEES = [["Which wallets were paid", "Yes", "Yes", "Yes"], ["The limit per wallet", "Yes", "Yes", "Yes"], ["Your amount", "Yes", "Yes", "No"], ["Other people's amounts", "No", "Yes", "No"], ["Total and insider total", "After close", "Yes", "After close"]];
 const yn = (x) => `<span class="yn ${x === "Yes" ? "y" : x === "No" ? "n" : ""}">${x}</span>`;
 export function how() {
   shell("how", `<section class="w pg" style="padding-bottom:40px">${intro("How Unlit works", "Follow one reward from a trade to your wallet. No technical knowledge needed.")}
       <ol class="trail">${STEPS.map(([look, t, x, deep, art], i) => `<li><div class="pan ${look}"${look === "green" ? ' style="background:var(--g);color:#fff"' : ""} aria-hidden="true">${art}</div><div><span class="num">${i + 1}</span><h2>${t}</h2><p>${x}</p><p class="deep">${deep}</p></div></li>`).join("")}</ol></section>
-    <section class="w" style="padding-top:60px;padding-bottom:90px"><h2>Who sees what</h2><div class="tablebox" style="margin-top:28px"><table style="min-width:640px;font-size:18px"><thead><tr><td></td><th scope="col">You</th><th scope="col">The team</th><th scope="col">Everyone</th></tr></thead><tbody>${SEES.map(([h, ...c]) => `<tr><th scope="row">${h}</th>${c.map((x) => `<td>${yn(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
+    <section class="w" style="padding-top:clamp(20px,5vw,60px);padding-bottom:clamp(60px,7vw,90px)"><h2>Who sees what</h2><div class="tablebox" style="margin-top:28px"><table class="sees"><thead><tr><td></td><th scope="col">You</th><th scope="col">The team</th><th scope="col">Everyone</th></tr></thead><tbody>${SEES.map(([h, ...c]) => `<tr><th scope="row">${h}</th>${c.map((x, i) => `<td data-in="${["You", "The team", "Everyone"][i]}">${yn(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
     <section class="band mint"><div class="w"><h2>Three tools, one job each</h2><dl class="parts">
       <div><dt>Flap launches the token</dt><dd>It pays trading tax into the vault. Without it, the team would have to fund rewards by hand, and could simply stop.</dd></div>
       <div><dt>Zama hides the amounts</dt><dd>It lets the contract add and compare encrypted numbers. Without it, the limit could only be checked by showing every amount.</dd></div>

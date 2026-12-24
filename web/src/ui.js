@@ -27,7 +27,7 @@ export function shell(here, body) {
   const links = `${link("how", "#/how", "How it works")}${link("rewards", `${b}rewards`, "My reward")}${link("project", `${b}project`, "Run a drop")}${link("launch", "#/launch", "Launch a token")}${link("privacy", "#/privacy", "Privacy")}`;
   app.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="rose" d="${ROSE}" fill="none" stroke="currentColor"/></defs></svg>
     <header class="w top">${LOGO}<nav class="links" aria-label="Main">${links}</nav>
-    <button class="btn ink" data-connect>${chain.wallet.address ? chain.short(chain.wallet.address) : "Connect wallet"}</button><details class="menu"><summary>Menu</summary><nav aria-label="Main">${links}</nav></details></header>
+    <button class="btn ink" data-connect>${chain.wallet.address ? chain.short(chain.wallet.address) : `Connect<span class="long">&nbsp;wallet</span>`}</button><details class="menu"><summary><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 2h18M1 8h18M1 14h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Menu</span></summary><nav aria-label="Main">${links}</nav></details></header>
     <main>${body}</main>
     <footer class="foot"><div class="w"><div><p class="big">Private rewards. Public rules.</p><p>Runs on BNB testnet with test money. The contracts have not been audited.</p></div>
     <nav aria-label="More"><a href="${REPO}" target="_blank" rel="noreferrer">Code on GitHub</a>${v ? `<a href="${chain.EXPLORER}/address/${v.vault}" target="_blank" rel="noreferrer">Vault contract</a>` : ""}<a href="#/privacy" data-nym></a></nav></div></footer>`;

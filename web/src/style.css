@@ -108,6 +108,9 @@ ul.plain { margin: 0; padding-left: 22px; display: grid; gap: 14px; }
 .link3 .btn { background: #fff; } .link3 .btn.main { background: var(--navy); }
 .sw { flex: none; width: 64px; height: 36px; border-radius: 18px; border: 0; position: relative; padding: 0; background: #9A6A5C; } .sw i { position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 14px; background: #fff; transition: left .2s; } .sw[aria-checked="true"] { background: var(--navy); } .sw[aria-checked="true"] i { left: 32px; }
 
+.sec { padding-top: 104px; } .sec.last { padding-top: 120px; padding-bottom: 110px; } .rewards { padding: 52px 0 60px; } .after2 { margin-top: 80px; gap: 50px 70px; }
+.sees { min-width: 640px; font-size: 18px; } .paid { min-width: 600px; } .menu summary svg { display: none; }
+
 /* wallet menu */
 .sheet { border: 0; padding: 0; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border-radius: 30px; background: #fff; color: var(--ink); } .sheet::backdrop { background: rgb(7 56 42 / .82); }
 .sheet-in { position: relative; padding: 30px; display: grid; gap: 18px; } .sheet h2 { font-size: 32px; padding-right: 52px; } .sheet [data-body] { display: grid; gap: 14px; }
@@ -123,9 +126,37 @@ ul.plain { margin: 0; padding-left: 22px; display: grid; gap: 14px; }
   .trail > li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
-  .w { padding-left: 20px; padding-right: 20px; } .pan { padding: 24px; border-radius: 24px; } .pg { padding-top: 32px; padding-bottom: 64px; } .band { padding: 64px 0; } h3, .parts dt { font-size: 25px; } .top .btn.ink { padding: 0 16px; }
-  .duel :is(i, em) { display: none; } .duel .a .r, .duel .b .r { grid-template-columns: 1fr 1fr; padding: 0 16px; font-size: 16px; } .duel .a .r strong:nth-of-type(2) { order: -1; } .duel .b .r strong:nth-of-type(2) { text-align: right; } .duel .cap { padding: 0 16px; font-size: 16px; }
-  .three .rc { width: 104px; height: 156px; padding: 12px; } .three .who { font-size: 13px; } .three .big { font-size: 20px; }
-  .tile, .tile.short { min-height: 0; } .trail .pan { min-height: 280px; } .cards .rc { height: 300px; padding: 18px; } .cards .big { font-size: 28px; } .sheet-in { padding: 24px 20px; } .preview :is(th, td) { font-size: 15px; padding-right: 10px; } .rail { padding: 10px; } .rail button { padding: 10px; }
+  body { font-size: 16px; } h1 { font-size: clamp(34px, 10.5vw, 46px); } h2 { font-size: clamp(28px, 8.4vw, 38px); } h3, .parts dt { font-size: 23px; } .lead { font-size: 18px; } h1 + .lead { margin-top: 12px; }
+  .w { padding-left: 20px; padding-right: 20px; } .pan { padding: 22px; border-radius: 24px; } .pg { padding-top: 24px; padding-bottom: 56px; } .band { padding: 56px 0; } .band.sun { padding: 48px 0; } .sec { padding-top: 64px; } .sec.last { padding-top: 72px; padding-bottom: 64px; } .rewards { padding: 28px 0 36px; }
+  .line strong, .line.pill span, tbody th, .rc .who { white-space: nowrap; }
+  /* top and foot */
+  .top { padding-top: 14px; padding-bottom: 14px; gap: 8px; } .logo { font-size: 23px; gap: 6px; } .logo svg { width: 30px; height: 30px; } .logo { min-height: 44px; } .long, .menu summary span { display: none; } .top .btn.ink { min-height: 44px; padding: 0 16px; font-size: 16px; }
+  .menu summary { min-height: 44px; width: 48px; padding: 0; } .menu summary svg { display: block; } .menu summary span { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .menu nav { top: 68px; left: 12px; right: 12px; }
+  .foot { padding: 40px 0; } .foot .big { font-size: 23px; } .foot nav { gap: 0 24px; } .foot nav a { padding: 10px 0; }
+  .btn { font-size: 16px; padding: 0 20px; } .do > .btn.main, .do > .btn.ink, .do > .row > .btn.main, .live .btn, .make .btn.main, [data-goes], [data-goes] .btn { width: 100%; } .do { justify-items: stretch; }
+  /* home */
+  .hero { padding-top: 22px; } .hero h1 { font-size: min(11.4vw, 60px); line-height: 1; } .hero .lead { margin-top: 14px; } .hero .row { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; } .hero .btn { padding: 0 8px; min-height: 50px; }
+  .fan { margin-top: 44px; padding-bottom: 40px; } .fan .rc { flex-basis: 190px; height: 262px; margin: 0 -64px; padding: 18px; } .fan .rc:nth-child(1), .fan .rc:nth-child(5) { display: none; } .fan .rc:nth-child(2) { transform: translateY(14px) rotate(-7deg); } .fan .rc:nth-child(4) { transform: translateY(14px) rotate(7deg); } .fan .rc.mine { flex-basis: 226px; height: 306px; margin-top: -16px; padding: 22px; } .fan .big { font-size: 22px; } .fan .mine .big { font-size: 40px; } .fan .mine .small { font-size: 14px; white-space: nowrap; }
+  .strip { padding: 20px 0; font-size: 16px; } .strip .w { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; } .strip .what { grid-column: 1 / -1; } .strip span:not(.what) { border-top: 1px solid #B9DCCB; padding-top: 8px; } .strip strong { display: block; font-size: 20px; letter-spacing: -.03em; }
+  .duel-head p { font-size: 17px; } .duel { margin-top: 26px; border-radius: 22px; } .duel .cap { height: 54px; padding: 0 14px; font-size: 16px; } .duel .r, .duel .a .r, .duel .b .r { height: 50px; padding: 0 14px; gap: 10px; font-size: 15px; } .duel .r strong:nth-of-type(2) { font-size: 16px; } .duel em, .duel .b i { display: none; }
+  .duel .a .r { grid-template-columns: 74px calc(50% - 88px) minmax(0, 1fr); } .duel .b .r { grid-template-columns: 1fr auto; } .duel .knob { width: 46px; height: 46px; margin: -23px; } .duel .knob svg { width: 22px; }
+  .tile, .tile.short { min-height: 0; gap: 22px; } .two { gap: 14px; } .slip { padding: 18px; gap: 10px; border-radius: 18px; } .pill { padding: 13px 14px; } .sum strong { font-size: 24px; } .route { gap: 6px; font-size: 15px; } .route span { padding: 9px 13px; } .route i { min-width: 14px; }
+  .live { gap: 28px; } .live p { margin-top: 14px; font-size: 17px; } .live .btn { margin-top: 20px; } .live .sheetlet { padding: 6px 18px 18px; border-radius: 22px; } .live th, .live td { padding: 12px 0; }
+  /* cards and drops */
+  .look { margin-bottom: 22px; gap: 18px; } .look > div:first-child { flex-basis: 100%; } .tabs { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .btn.tab { padding: 0 6px; font-size: 15px; }
+  .cards { gap: 12px; } .cards .rc { height: 224px; padding: 16px; border-radius: 20px; } .cards .who { font-size: 15px; } .cards .big { font-size: 25px; } .cards .rose { width: 76%; top: 45%; } .after { margin-top: 22px; } .after .do { flex-basis: 100%; } .facts { width: 100%; display: grid; grid-auto-flow: column; justify-content: space-between; gap: 10px; font-size: 15px; } .facts strong { display: block; font-size: 17px; white-space: nowrap; }
+  .paid, .sees { min-width: 0; font-size: 16px; } .paid thead, .sees thead { display: none; } .paid tbody, .sees tbody { display: grid; } .paid tr, .sees tr { display: grid; padding: 14px 0; border-top: 1px solid var(--line); } .paid :is(th, td), .sees :is(th, td) { padding: 0; border: 0; }
+  .paid tr { grid-template-columns: 1fr auto; gap: 6px 12px; } .paid td:last-child { grid-column: 1 / -1; font-size: 15px; }
+  .sees tr { grid-template-columns: repeat(3, 1fr); gap: 8px 10px; } .sees tbody th { grid-column: 1 / -1; font-weight: 700; } .sees td::before { content: attr(data-in); display: block; font-size: 14px; color: #41574D; margin-bottom: 3px; } .yn { padding: 2px 11px; font-size: 15px; white-space: nowrap; }
+  /* how it works */
+  .trail { margin-top: 24px; } .trail > li { grid-template-columns: 40px minmax(0, 1fr); gap: 14px 12px; padding: 24px 0; } .trail > li > div:last-child { display: contents; } .trail .num { width: 40px; height: 40px; } .trail h2 { margin: 0; font-size: 27px; align-self: center; } .trail .num, .trail h2 { order: 1; } .trail .pan { order: 2; min-height: 216px; } .trail p { order: 3; margin: 0; font-size: 17px; max-width: none; } .trail .deep { font-size: 16px; } .trail :is(.pan, p) { grid-column: 1 / -1; } .trail .pan p { order: 0; }
+  .bars { height: 110px; } .solo { width: 146px; height: 190px; } .solo .big { font-size: 20px; white-space: nowrap; } .three .rc { width: 92px; height: 138px; padding: 11px; } .three .who { font-size: 13px; } .three .big { font-size: 18px; } .parts { margin-top: 26px; gap: 26px; }
+  /* run a drop: the steps become one row of numbers */
+  .desk { margin-top: 22px; gap: 12px; } .desk > div { flex-basis: 100%; } .rail { flex-basis: 100%; border-radius: 22px; padding: 8px; grid-auto-flow: column; grid-auto-columns: 1fr; } .rail button { padding: 7px 0; justify-content: center; border-radius: 16px; } .rail button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .desk h2 { font-size: 28px; } .preview :is(th, td) { font-size: 15px; padding: 11px 10px 11px 0; } .minis { display: grid; grid-template-columns: 1fr 1fr; } .minis .rc { height: 150px; }
+  /* launch and privacy */
+  .make { gap: 26px; } .make > div { gap: 16px; } .make .lead { margin: -6px 0 6px; } .pair { gap: 10px; } .ticket { height: 270px; padding: 22px; border-radius: 24px; } .ticket .note { font-size: 16px; margin-top: 8px; } .ticket .rose { width: 66%; }
+  .link3 { margin-top: 24px; } .link3 h2 { font-size: 23px !important; } .link3 .boxes { margin: 20px 0 18px; gap: 8px; } .boxes div { padding: 15px 18px; border-radius: 18px; } .boxes strong { font-size: 19px; } .boxes p { margin-top: 2px; } .after2 { margin-top: 52px; gap: 48px; }
+  .sheet-in { padding: 24px 18px; } .sheet h2 { font-size: 28px; }
 }
+@media (max-width: 345px) { .w { padding-left: 16px; padding-right: 16px; } .duel .r, .duel .a .r, .duel .b .r { padding: 0 10px; gap: 6px; font-size: 14px; } .duel .a .r { grid-template-columns: 68px calc(50% - 74px) minmax(0, 1fr); } .duel .r strong:nth-of-type(2) { font-size: 14px; } .cards .rc { padding: 13px; } .cards .who { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
