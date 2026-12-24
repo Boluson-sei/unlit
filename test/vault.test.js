@@ -84,4 +84,29 @@ describe("Reward vault", () => {
     await (await c.connect(more[0])["unwrap(address,address,bytes32)"](more[0].address, more[0].address, bh)).wait(); assert.equal(await db.get(await c.confidentialBalanceOf(more[0].address)), 0n); });
   it("lists each paid wallet and insider once", async () => { await fund("1"); await v.declareInsiders([insider.address, insider.address]); await v.openDrop(LIMIT); await send([alice, bob], [1n, 1n]); await send([alice, insider], [1n, 1n]); assert.deepEqual([...await v.walletsOf(0)], [alice, bob, insider].map(p => p.address)); assert.deepEqual([...await v.insiders()], [insider.address]); });
   it("deploy costs", async () => { for (const [n, a] of [["PrivateBNB", [w.target]], ["RewardVault", [w.target, c.target, project.address]]]) { const f = await ethers.getContractFactory(n); const t = await f.deploy(...a); const r = await t.deploymentTransaction().wait(); console.log("     ", n, "gas", r.gasUsed, "bytes", (await ethers.provider.getCode(t.target)).length / 2 - 1); } });
+  // ---- Flap: `hub` plays the Flap Portal ----
+  describe("Launched through Flap", () => {
+    let f, hub, token; const coder = ethers.AbiCoder.defaultAbiCoder();
+    const P_TYPE = "tuple(string,string,string,uint256,bytes32,address,uint8,uint256,uint256,uint16,uint16,uint32,uint32,tuple(uint8,uint16,bytes)[],uint8,uint32,address[],uint256,bytes32,bytes,address)", D_TYPE = "tuple(uint8,address,uint128,bytes)";
+    const params = async ({ insiders = [], quote = ethers.ZeroAddress, target = 0, data, slots = 1 } = {}) => {
+      const slot = [4, 10000, coder.encode(["tuple(address,bytes)"], [[await f.getAddress(), data ?? coder.encode(["address[]"], [insiders])]])];
+      return coder.encode([P_TYPE, D_TYPE], [["A", "B", "", 1n, ethers.ZeroHash, quote, 0, 1n, 1n, 500, 500, 1, 1, Array(slots).fill(slot), 0, 0, [], 0n, ethers.ZeroHash, "0x", ethers.ZeroAddress], [target, ethers.ZeroAddress, 0n, "0x"]]);
+    };
+    const launch = async (opt = {}) => { await (await f.connect(hub).newVault(token, project.address, opt.kind ?? 0, await params(opt))).wait(); return ethers.getContractAt("LaunchVault", await f.vaultOf(token)); };
+    beforeEach(async () => { hub = more[1]; token = ethers.Wallet.createRandom().address; f = await (await ethers.getContractFactory("TestLaunchFactory")).deploy(w.target, c.target, hub.address); });
+
+    it("gives the token its own vault, run by the creator, with insiders on record", async () => { const x = await launch({ insiders: [insider.address] });
+      assert.equal(await x.project(), project.address); assert.equal(await x.taxToken(), token); assert.deepEqual([...await x.insiders()], [project.address, insider.address]); assert.deepEqual([...await f.tokens()], [token]); });
+    it("tax that arrives becomes private rewards within the limit", async () => { const x = await launch({ insiders: [insider.address] }); v = x; va = await x.getAddress();
+      await hub.sendTransaction({ to: va, value: ethers.parseEther("0.03"), gasLimit: 30000 }); await x.connect(stranger).fund(); await x.openDrop(5000n);
+      await send([alice, bob, carol, insider], [4000n, 3000n, 2000n, 50000n]); await x.closeDrop(); const d = await x.getDrop(0); assert.equal(await db.get(d.total), 9000n); assert.equal(await db.get(d.insiderTotal), 0n); });
+    it("a creator who pays himself shows up in the insider total", async () => { const x = await launch(); v = x; va = await x.getAddress();
+      await hub.sendTransaction({ to: va, value: ethers.parseEther("0.03") }); await x.fund(); await x.openDrop(5000n); await send([project, alice, bob, carol], [5000n, 1n, 1n, 1n]); await x.closeDrop(); assert.equal(await db.get((await x.getDrop(0)).insiderTotal), 5000n); });
+    it("only the Portal can create vaults", async () => { await fails(f.connect(stranger).newVault(token, project.address, 0, await params()), "NotHub"); });
+    it("refuses launches it can't serve", async () => { const go = async (o) => f.connect(hub).newVault(token, project.address, o.kind ?? 0, await params(o));
+      await fails(go({ quote: alice.address }), "UnsupportedQuoteToken"); await fails(go({ target: 2 }), "UnexpectedDistributionTarget"); await fails(go({ slots: 0 }), "MissingVaultSlot"); await fails(go({ slots: 2 }), "DuplicateVaultSlot"); await fails(go({ kind: 1 }), "UnsupportedLaunchKind");
+      await fails(go({ data: ethers.concat([coder.encode(["address[]"], [[]]), "0x00"]) }), "InvalidVaultData"); await fails(go({ insiders: Array(21).fill(alice.address) }), "InvalidVaultData"); await fails(go({ insiders: [ethers.ZeroAddress] }), "BadWallet"); });
+    it("nobody can upgrade it, and it describes itself", async () => { await fails(f.upgradeVaultImplementation(alice.address), "NotUpgradeable"); const x = await launch(); assert.match(await x.description(), /private rewards by 0x[0-9a-f]{40}/); const u = await x.vaultUISchema();
+      for (const m of u.methods) assert.ok(x.interface.getFunction(m.name), m.name); assert.equal(await f.factorySpecVersion(), "pl-v1"); });
+  });
 });

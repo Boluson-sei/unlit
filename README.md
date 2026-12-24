@@ -58,9 +58,28 @@ What still goes direct:
 - The wallet app's own traffic. It sends transactions through its own server.
 - The visit to this site. Its host also serves Zama's key files, which are too big for the mixnet. The SDK checks them against Zama's onchain record.
 
+## Launching through Flap (Pool Launch)
+
+Put `LaunchVaultFactory` in a launch's VAULT fee slot and the token is born with its own reward vault. Flap's Portal calls `newVault` during the launch, and from then on pays the vault its share of trading tax in BNB.
+
+| Piece | File |
+|---|---|
+| Factory called by Flap's Portal (`pl-v1`) | `contracts/LaunchVaultFactory.sol` |
+| Vault of one token, with Flap's `description()` and `vaultUISchema()` | `contracts/LaunchVault.sol` |
+| Private rewards and limits | `contracts/RewardVault.sol` |
+| Flap's interfaces, copied with relative imports | `contracts/flap/` |
+| Launch page and rehearsal | `web/src/launch.js`, `contracts/rehearsal/Rehearsal.sol` |
+
+- The creator is always a declared insider, and more can be named at launch.
+- Only the Portal can create vaults. Launches in another currency or with reserved tokens are refused.
+- Vaults can't be upgraded. Flap's Guardian has no role in them, so this factory would need changes for Flap's low-risk badge.
+
+**Rehearsal.** Flap needs $750 of liquidity per launch (1.25 test BNB at its testnet price). The app can run the whole launch as a read-only call against the live Portal and pool on BNB testnet: launch, trades, and tax reaching the vault. On Dec 24, 2026, 0.76 BNB of trades at 5% tax put 0.032 BNB in the vault.
+
 ## Not built yet
 
-- Flap: the pot is filled by hand, not by a token's trading tax.
+- A real Flap launch on testnet. The launch page is ready, but so far it has only run as a rehearsal.
+
 - A warning for wallets linked to the project but not declared.
 
 ## Run it

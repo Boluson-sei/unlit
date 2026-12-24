@@ -49,7 +49,11 @@ async function rightChain() {
 
 // --- contracts ---
 const KEY = "unlit.vault.v1";
-export function vault() { try { return live.vault ? live : JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+let chosen = null; // the vault of a launched token, when one is open
+export const useVault = (address) => { chosen = address ? getAddress(address) : null; };
+export const base = () => (chosen ? `#/t/${chosen}/` : "#/");
+export const isLaunch = () => !!chosen;
+export function vault() { if (chosen) return { vault: chosen, bnbToken: live.bnbToken }; try { return live.vault ? live : JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
 const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
 async function done(hash, onHash) {
   onHash?.(hash);
@@ -84,6 +88,15 @@ export async function topUp(amount, onHash, say) {
   await rightChain();
   return done(await wallet.client.sendTransaction({ to: vault().vault, value: amount * 10n ** 12n }), onHash);
 }
+export async function send(call, onHash) {
+  await rightChain();
+  const full = { ...call, account: wallet.address };
+  await pub.simulateContract(full);
+  return done(await wallet.client.writeContract({ ...full, chain: bscTestnet }), onHash);
+}
+export async function create(contract, onHash) { await rightChain(); return done(await wallet.client.deployContract(contract), onHash); }
+export const launchFactory = live.factory || null;
+export const privateToken = live.bnbToken;
 export const waiting = () => pub.getBalance({ address: vault().vault });
 export const potHandle = () => pub.readContract({ address: vault().bnbToken, abi: C.PrivateBNB.abi, functionName: "confidentialBalanceOf", args: [vault().vault] });
 
@@ -108,7 +121,16 @@ export async function decrypt(items, say) {
   const sdk = await zama();
   return sdk.decryption.decryptValues(items.map((i) => ({ encryptedValue: i.handle, contractAddress: i.contract })));
 }
-export async function openTotals(handles) { const sdk = await zama(); return sdk.decryption.decryptPublicValues(handles, { proof: false }); }
+export async function openTotals(handles) {
+  const key = "unlit.totals." + handles.join("."); // public and final, so one read is enough
+  try { const old = JSON.parse(localStorage.getItem(key)); if (old) return old; } catch {}
+  const sdk = await zama(), out = await sdk.decryption.decryptPublicValues(handles, { proof: false });
+  const plain = Object.fromEntries(handles.map((h) => [h, String(out[h])]));
+  try { localStorage.setItem(key, JSON.stringify(plain)); } catch {}
+  return plain;
+}
+/** Loads Zama's code early, so the first encryption or decryption starts sooner. */
+export const warm = () => Promise.all([import("@zama-fhe/sdk"), import("@zama-fhe/sdk/web"), import("@zama-fhe/sdk/viem"), import("@zama-fhe/sdk/chains")]).catch(() => {});
 
 const WORDS = {
   NotProject: "Only the wallet that runs this vault can do that.", DropStillOpen: "Close the open drop first.", NoOpenDrop: "Open a drop first.",
