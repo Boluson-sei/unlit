@@ -7,12 +7,13 @@ const DROP = [["0xb5…20f", "0.084", 84, "Big reward, easy target", "hot"], ["0
   ["0x19…a02", "0.022", 22, "", ""], ["You", "0.084", 84, "Now everyone knows", "hot"], ["0x7e…c3d", "0.046", 46, "", ""]];
 const open = DROP.map(([w, a, b, n, k]) => `<div class="r ${k}"><strong>${w}</strong><strong>${a}</strong><i style="width:${b}%"></i><em>${n}</em></div>`).join("");
 const sealed = DROP.map(([w, a, , , k]) => { const me = w === "You"; return `<div class="r ${me ? "me" : ""}"><strong>${w}</strong><i></i><strong>${me ? a : "Sealed"}</strong><em>${me ? "The public can't see it" : k.includes("worst") ? "Named insider, same limit" : "Checked, within the limit"}</em></div>`; }).join("");
+const arrow = (d) => `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const tile = (look, title, text, body) => `<section class="pan tile ${look}"><div><h3>${title}</h3><p>${text}</p></div>${body}</section>`;
 
 export function home() {
   const v = view.visit, side = (w) => card("Harbor Lights", "Sealed", w); let lit = false, timer;
   shell("", `<section class="hero"><div class="w"><h1>Private rewards. Public rules.</h1><p class="lead">Token airdrops where the public can't see what you got, but anyone can check that the team kept to its limit.</p><div class="row"><button class="btn main" data-flip></button><a class="btn" href="#/launch">Launch a token</a></div></div>
-      <div class="fan">${side("0xb5…20f")}${side("0xea…53a")}<button class="rc mine" data-card aria-label="Your sample reward card. Press to open or seal it.">${rose}<span class="who">Your reward</span><span><strong class="big"></strong><span class="small"></span></span></button>${side("0xd1…4b5")}${side("0x8a…23f")}</div></section>
+      <div class="fan">${side("0xb5…20f")}${side("0xea…53a")}<button class="rc mine" data-card aria-label="Your sample reward card. Press to open or seal it.">${rose}<span class="who">Your reward</span><span><strong class="big"></strong><span class="small"></span></span></button>${side("0xd1…4b5")}${side("0x8a…23f")}</div><div class="swipe"><button data-go="-1" aria-label="Previous card">${arrow("M12 4 6 10l6 6")}</button><span>Swipe to see all 5 cards</span><button data-go="1" aria-label="Next card">${arrow("M8 4l6 6-6 6")}</button></div></section>
     <section class="strip"><div class="w"><span class="what">What everyone can check on this sample drop</span><span>Limit <strong>0.10 BNB</strong></span><span>Wallets paid <strong>169</strong></span><span>Total <strong>8.31 BNB</strong></span><span>To insiders <strong>0.06 BNB</strong></span></div></section>
     <section class="w sec"><div class="duel-head"><h2 style="max-width:12em">Normal airdrops show everything</h2><p>Drag the line across the same drop. On the left, anyone can see who got rich. On the right, they can't.</p></div>
       <div class="duel"><div class="a"><div class="cap">Normal airdrop</div>${open}</div><div class="b"><div class="cap">With Unlit</div>${sealed}</div>
@@ -26,7 +27,15 @@ export function home() {
   const draw = () => { const c = $("[data-card]"); c.classList.toggle("lit", lit); $(".big", c).textContent = lit ? "0.084" : "Sealed"; $(".small", c).textContent = lit ? "BNB. The public can't see it." : "Press to open"; $("[data-flip]").textContent = lit ? "Seal it again" : "Open the card"; };
   const flip = () => { clearTimeout(timer); lit = !lit; draw(); };
   $("[data-card]").onclick = $("[data-flip]").onclick = flip; draw(); timer = setTimeout(flip, 1100); // it opens once by itself, unless someone was faster
-  $(".duel input").oninput = (e) => $(".duel").style.setProperty("--cut", `${e.target.value}%`);
+  const duel = $(".duel"), range = $(".duel input"), cut = (n) => { range.value = n; duel.style.setProperty("--cut", `${range.value}%`); };
+  range.oninput = () => cut(range.value); // keyboard
+  // Drag from anywhere on the table. A finger moving up or down still scrolls the page.
+  let from = null; const at = (e) => { const b = duel.getBoundingClientRect(); cut(((e.clientX - b.left) / b.width) * 100); };
+  duel.onpointerdown = (e) => { if (e.button) return; from = { x: e.clientX, moved: false }; if (e.pointerType === "mouse") { duel.setPointerCapture(e.pointerId); at(e); } };
+  duel.onpointermove = (e) => { if (!from) return; if (!from.moved && Math.abs(e.clientX - from.x) > 5) { from.moved = true; duel.setPointerCapture(e.pointerId); } if (from.moved) at(e); };
+  duel.onpointerup = (e) => { if (from && !from.moved) at(e); from = null; }; duel.onpointercancel = () => (from = null);
+  const fan = $(".fan"), mine = $("[data-card]"); if (fan.scrollWidth > fan.clientWidth) fan.scrollLeft = mine.offsetLeft - fan.offsetLeft - (fan.clientWidth - mine.offsetWidth) / 2; // phones start on your card
+  document.querySelectorAll(".swipe button").forEach((b) => (b.onclick = () => fan.scrollBy({ left: 215 * b.dataset.go, behavior: "smooth" })));
   view.clean = () => clearTimeout(timer);
   live(v);
 }
