@@ -50,6 +50,8 @@ Private amounts don't help if a server can tie your wallet to your IP address. B
 
 The Privacy page in the app shows every request of the visit and its route, compares the address other sites see, and counts direct requests from the browser's own log.
 
+A connection can die while a tab sits idle. Before using one that has been quiet for 45 seconds, the page asks it a small question. With no answer in 15 seconds it opens a new connection and sends the waiting request through that, never directly (`web/src/nym.js`, `alive`). Tested on the live site on Dec 25, 2026 by killing the connection: a new one was up 31 seconds after the page gave up on the old one, the request was answered, and 0 requests went direct.
+
 Measured on the live site on Dec 23, 2026: 34 seconds to connect, 0 direct requests, drop totals opened, and 2 amounts encrypted in 98 seconds (about 35 without Nym).
 
 What still goes direct:
