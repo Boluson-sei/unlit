@@ -40,11 +40,13 @@ export function alive() {
 const check = () => { if (nym.state === "on" && !document.hidden) alive().catch(() => {}); };
 document.addEventListener("visibilitychange", check); addEventListener("online", check); setInterval(check, 60_000);
 
+let loading = Promise.resolve();
 /** One attempt at a connection, with its own copy of the library and its own identity. It counts only once a real request to each site has come back. */
 async function join() {
   const n = again++;
   // The library can't restart once it stops, so a new connection needs a new copy of it. The # makes the browser load one without downloading it again.
-  const first = await import("./mix.js"), m = n ? await import(/* @vite-ignore */ `${first.here}#${n}`) : first;
+  // One at a time, because two loads at the same moment can come back as the same copy.
+  const m = await (loading = loading.catch(() => {}).then(async () => { const first = await import("./mix.js"); return n ? import(/* @vite-ignore */ `${first.here}#${n}`) : first; }));
   try {
     const limit = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 90_000));
     await Promise.race([limit, (async () => {
