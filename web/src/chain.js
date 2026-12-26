@@ -166,6 +166,7 @@ const WORDS = {
   BadBatch: "Send between 1 and 10 wallets at a time.", BadWallet: "One of the wallets isn't valid.", BadLimit: "The limit has to be more than 0.",
 };
 export function explain(e) {
+  if (/tx ?pool|pool (is )?full|pool overflow/i.test(`${e?.message} ${e?.details}`)) return "BNB testnet is busy, so nothing was sent. Wait a minute and try again.";
   if (e instanceof BaseError) {
     if (e.walk((x) => x instanceof UserRejectedRequestError)) return "You cancelled it in your wallet. Nothing changed.";
     const r = e.walk((x) => x instanceof ContractFunctionRevertedError); if (r?.data?.errorName) return WORDS[r.data.errorName] || r.data.errorName;
