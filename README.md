@@ -50,7 +50,7 @@ Private amounts don't help if a server can tie your wallet to your IP address. B
 
 The Privacy page in the app shows every request of the visit and its route, compares the address other sites see, and counts direct requests from the browser's own log.
 
-A connection can die while a tab sits idle. Before using one that has been quiet for 45 seconds, the page asks it a small question. With no answer in 15 seconds it opens a new connection and sends the waiting request through that, never directly (`web/src/nym.js`, `alive`). Tested on the live site on Dec 25, 2026 by killing the connection: a new one was up 31 seconds after the page gave up on the old one, the request was answered, and 0 requests went direct.
+A connection can die while a tab sits idle. Before using one that has been quiet for 45 seconds, the page asks it a small question. With no answer in 15 seconds it opens a new connection and sends the waiting request through that, never directly (`web/src/nym.js`, `alive`). If a gateway doesn't connect, the page tries up to three before it gives up (`goPrivate`). Tested on the live site on Dec 25, 2026 by killing the connection: a new one was up 31 seconds after the page gave up on the old one, the request was answered, and 0 requests went direct.
 
 Measured on the live site on Dec 23, 2026: 34 seconds to connect, 0 direct requests, drop totals opened, and 2 amounts encrypted in 98 seconds (about 35 without Nym).
 
@@ -76,6 +76,16 @@ Put `LaunchVaultFactory` in a launch's VAULT fee slot and the token is born with
 - Only the Portal can create vaults. Launches in another currency or with reserved tokens are refused.
 - Vaults can't be upgraded. Flap's Guardian has no role in them, so this factory would need changes for Flap's low-risk badge.
 
+**A real launch on BNB testnet, Dec 26, 2026.** Unlit Demo (UNLIT) went through Flap's live Portal with 1.25 test BNB of liquidity. Two trades of 0.2 BNB followed, and Flap paid 0.0237 BNB of trading tax into the vault. That tax funded a drop: 5 payments, two of them to declared insiders, under a public limit of 0.005 BNB. It closed with 0.011 BNB paid, 0.004 of it to insiders. [See it in the app](https://unlit-five.vercel.app/#/t/0x3de1f00c4a3dd7a72e2e73516a1bb296145e781f/rewards).
+
+| Step | Link |
+|---|---|
+| Factory | [`0x36f5a3DD64dF3C8f8B9E06914c7a8ab9F9347f96`](https://testnet.bscscan.com/address/0x36f5a3DD64dF3C8f8B9E06914c7a8ab9F9347f96) |
+| Launch | [`0xdac09fa4…f110`](https://testnet.bscscan.com/tx/0xdac09fa4383092ce0ce37978972e6a1114afce4850b17dab11ffc8ba2145f110) |
+| Token | [`0xe463d02fff155242b0ab8c79607d7447e2657777`](https://testnet.bscscan.com/address/0xe463d02fff155242b0ab8c79607d7447e2657777) |
+| Its reward vault | [`0x3de1f00c4a3dd7a72e2e73516a1bb296145e781f`](https://testnet.bscscan.com/address/0x3de1f00c4a3dd7a72e2e73516a1bb296145e781f) |
+| Drop closed | [`0xd8e62421…884d`](https://testnet.bscscan.com/tx/0xd8e6242113ad9fdf438edbecaeb77e6b2146c8e7ae814e226fa5a5ac1159884d) |
+
 **Rehearsal.** Flap needs $750 of liquidity per launch (1.25 test BNB at its testnet price). The app can run the whole launch as a read-only call against the live Portal and pool on BNB testnet: launch, trades, and tax reaching the vault. On Dec 24, 2026, 0.76 BNB of trades at 5% tax put 0.032 BNB in the vault.
 
 ## Interface
@@ -86,7 +96,7 @@ The home page compares a normal airdrop with the same sample drop on Unlit, usin
 
 ## Not built yet
 
-- A real Flap launch on testnet. The launch page is ready, but so far it has only run as a rehearsal.
+- A mainnet version. It would need an audit first.
 
 ## Run it
 
