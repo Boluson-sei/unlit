@@ -112,9 +112,9 @@ export function parseList(text, limit) {
   return rows;
 }
 // The first drop, start to finish. Each step checks the chain first, so it can be resumed.
-// Nobody holds the keys to the three test wallets. They only receive test money.
-const TEST = { a: "0xf25AaeDafBF14EEcCAAE5bf4082F969C8d66c1d4", b: "0x9676853588e0C384f6B178A1f208b6D9Ba889406", insider: "0x8a91C2C1060863F85AEE34cBA77a7dD75002D23F" };
-async function until(check) { for (let i = 0; i < 20; i++) { if (await check()) return; await new Promise((r) => setTimeout(r, 1500)); } throw new Error("BNB testnet is slow to update. Wait a moment, then press the button again."); }
+// Nobody holds the keys to the four test wallets. They only receive test money.
+const TEST = { a: "0xf25AaeDafBF14EEcCAAE5bf4082F969C8d66c1d4", b: "0x9676853588e0C384f6B178A1f208b6D9Ba889406", c: "0xE2a6cC8A056279edB952aCD8771D8959Aad22A19", insider: "0x8a91C2C1060863F85AEE34cBA77a7dD75002D23F" };
+async function until(check) { for (let i = 0; i < 40; i++) { if (await check().catch((e) => { if (i > 36) throw e; })) return; await new Promise((r) => setTimeout(r, 1500)); } throw new Error("BNB testnet is slow to update. Wait a moment, then press the button again."); }
 async function testDrop(say) {
   const n = (i, m) => say(`Step ${i} of 6. ${m}`), wait = (i) => (h) => n(i, `Confirming on BNB testnet. ${tx(h)}`);
   const potEmpty = async () => (await chain.potHandle()) === zeroHash, count = () => chain.read("dropCount"), drop = () => chain.read("getDrop", [0n]);
@@ -129,8 +129,15 @@ async function testDrop(say) {
   if (!(await chain.read("walletsOf", [0n])).length) {
     n(5, "Sealing the amounts in your browser and sending them through Nym. This can take 2 minutes and the page may freeze. Your wallet opens after it.");
     await new Promise((r) => setTimeout(r, 200));
-    const e = await chain.encrypt([4000n, 3000n, 2000n, 50000n]);
-    n(5, "Sealed. Approve the payment."); await chain.write("send", [[chain.wallet.address, TEST.a, TEST.b, TEST.insider], e.encryptedValues, e.inputProof], wait(5)); await until(async () => (await chain.read("walletsOf", [0n])).length);
+    // Closing takes 3 holders, and insiders don't count. Whoever launches a token is always one of its insiders, so pay one more wallet then.
+    const more = await chain.read("isInsider", [chain.wallet.address]), e = await chain.encrypt([4000n, 3000n, 2000n, 50000n, ...(more ? [2000n] : [])]);
+    n(5, "Sealed. Approve the payment."); await chain.write("send", [[chain.wallet.address, TEST.a, TEST.b, TEST.insider, ...(more ? [TEST.c] : [])], e.encryptedValues, e.inputProof], wait(5)); await until(async () => (await chain.read("walletsOf", [0n])).length);
+  }
+  const d = await drop();
+  if (!d.closed && d.holders < 3) {
+    n(5, "One more holder is needed before closing. Sealing 0.002 BNB for a third test wallet. This can take 2 minutes.");
+    await new Promise((r) => setTimeout(r, 200));
+    const e = await chain.encrypt([2000n]); n(5, "Sealed. Approve the payment."); await chain.write("send", [[TEST.c], e.encryptedValues, e.inputProof], wait(5)); await until(async () => (await drop()).holders >= 3);
   }
   if (!(await drop()).closed) { n(6, "Last one. Approve closing the drop, which opens its totals."); await chain.write("closeDrop", [], wait(6)); await until(async () => (await drop()).closed); }
 }

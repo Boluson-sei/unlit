@@ -68,7 +68,7 @@ export function vault() { if (chosen) return { vault: chosen, bnbToken: live.bnb
 const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
 async function done(hash, onHash) {
   onHash?.(hash);
-  const r = await pub.waitForTransactionReceipt({ hash, confirmations: 2 });
+  const r = await pub.waitForTransactionReceipt({ hash, confirmations: 2, retryCount: 12, timeout: 240_000 }); sentAt = Date.now();
   if (r.status !== "success") throw new Error("The network rejected this transaction. Nothing changed.");
   return r;
 }
@@ -86,12 +86,20 @@ export async function deploy(step) {
   const r = await done(await wallet.client.deployContract({ ...C.RewardVault, args: [WBNB, bnbToken, wallet.address] }), () => step("Step 2 of 2 is being confirmed."));
   const v = { vault: getAddress(r.contractAddress), bnbToken }; save(v); sessionStorage.removeItem(KEY + ".half"); return v;
 }
+/** Checks a call before the wallet opens. The testnet answers from many servers, and one can lag a few seconds behind your last transaction, so a refusal right after one is asked again. */
+let sentAt = 0;
+async function dryRun(call) {
+  for (let i = 0; ; i++) {
+    try { return await pub.simulateContract(call); }
+    catch (e) { const refused = e instanceof BaseError && e.walk((x) => x instanceof ContractFunctionRevertedError); if (i >= 4 || (refused && Date.now() - sentAt > 30_000)) throw e; await new Promise((r) => setTimeout(r, 2500)); }
+  }
+}
 export const read = (functionName, args = []) => pub.readContract({ address: vault().vault, abi: C.RewardVault.abi, functionName, args });
 export async function write(functionName, args, onHash, say) {
   await goPrivate(say);
   await rightChain();
   const call = { address: vault().vault, abi: C.RewardVault.abi, functionName, args, account: wallet.address };
-  await pub.simulateContract(call); // catches a refusal before the wallet opens
+  await dryRun(call); // catches a refusal before the wallet opens
   return done(await wallet.client.writeContract({ ...call, chain: bscTestnet }), onHash);
 }
 export async function topUp(amount, onHash, say) {
@@ -102,7 +110,7 @@ export async function topUp(amount, onHash, say) {
 export async function send(call, onHash) {
   await rightChain();
   const full = { ...call, account: wallet.address };
-  await pub.simulateContract(full);
+  await dryRun(full);
   return done(await wallet.client.writeContract({ ...full, chain: bscTestnet }), onHash);
 }
 export async function create(contract, onHash) { await rightChain(); return done(await wallet.client.deployContract(contract), onHash); }
