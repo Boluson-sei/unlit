@@ -40,24 +40,37 @@ export function alive() {
 const check = () => { if (nym.state === "on" && !document.hidden) alive().catch(() => {}); };
 document.addEventListener("visibilitychange", check); addEventListener("online", check); setInterval(check, 60_000);
 
-/** One attempt at a connection, with its own copy of the library and its own identity. */
+/** One attempt at a connection, with its own copy of the library and its own identity. It counts only once a real request to each site has come back. */
 async function join() {
   const n = again++;
-  const limit = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 75_000));
-  await Promise.race([limit, (async () => {
-    // The library can't restart once it stops, so a new connection needs a new copy of it. The # makes the browser load one without downloading it again.
-    const old = copy, first = await import("./mix.js"), fresh = n ? import(/* @vite-ignore */ `${first.here}#${n}`) : first;
-    if (old) old.disconnectMixTunnel().catch(() => {});
-    const [m, k] = await Promise.all([fresh, direct("/zama/keys.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
-    copy = m; await m.setupMixTunnel(n ? { clientId: `unlit-${n}` } : undefined);
-    // The first request to each site is slow, so make it here and not in the middle of an action.
-    await Promise.all([
-      m.mixFetch(`https://${ZAMA_HOST}/v2/keyurl`).then((r) => r.text()),
-      m.mixFetch(`https://${RPC_HOST}`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' }).then((r) => r.text()),
-    ]);
-    if (n !== again - 1) return; // a later attempt took over
-    mix = m; keys = k; okAt = performance.now();
-  })()]);
+  // The library can't restart once it stops, so a new connection needs a new copy of it. The # makes the browser load one without downloading it again.
+  const first = await import("./mix.js"), m = n ? await import(/* @vite-ignore */ `${first.here}#${n}`) : first;
+  try {
+    const limit = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 90_000));
+    await Promise.race([limit, (async () => {
+      await m.setupMixTunnel(n ? { clientId: `unlit-${n}` } : undefined);
+      // The first request to each site is slow, so make it here and not in the middle of an action.
+      await Promise.all([
+        m.mixFetch(`https://${ZAMA_HOST}/v2/keyurl`).then((r) => r.text()),
+        m.mixFetch(`https://${RPC_HOST}`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' }).then((r) => r.text()),
+      ]);
+    })()]);
+    return m;
+  } catch (e) { drop(m); throw e; }
+}
+const drop = (m) => { try { m?.disconnectMixTunnel().catch(() => {}); } catch {} };
+
+/** Many Nym routes are slow or dead at any moment. So try two at once, add a third after 20 seconds, replace the ones that fail, and keep the first that works. */
+function race(most = 6) {
+  return new Promise((ok, no) => {
+    let tried = 0, open = 0, won = false, late = null;
+    const go = () => {
+      if (won || tried >= most) return;
+      tried++; open++;
+      join().then((m) => { open--; if (won) return drop(m); won = true; clearTimeout(late); ok(m); }, (e) => { open--; console.warn("A Nym route didn't work.", e); if (won) return; if (tried < most) go(); else if (!open) { won = true; clearTimeout(late); no(e); } });
+    };
+    go(); go(); late = setTimeout(go, 20_000);
+  });
 }
 
 /** Turns the private connection on, once per visit. Never falls back to a direct one by itself. */
@@ -68,8 +81,9 @@ export function goPrivate(say, must) {
   return (starting ||= (async () => {
     const t = performance.now(); nym.state = "connecting"; tell();
     try {
-      // Some gateways drop the connection or never answer, so try a different one before giving up.
-      for (let left = 2; ; left--) try { await join(); break; } catch (e) { if (!left) throw e; console.warn("Nym didn't connect, trying another gateway.", e); await new Promise((f) => setTimeout(f, 1000)); }
+      drop(copy); copy = null;
+      const [m, k] = await Promise.all([race(), direct("/zama/keys.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+      copy = mix = m; keys = k; okAt = performance.now();
       nym.state = "on"; nym.onAt ??= performance.now(); nym.setupMs = Math.round(performance.now() - t);
     } catch (e) {
       console.error(e); nym.state = "failed";
