@@ -43,7 +43,23 @@ export async function connectTo(w) {
   remember(w.id); use(w, a);
   await rightChain();
 }
-export function disconnect() { remember("none"); use(null, null); }
+/** Zama's SDK keeps the signed permission (for up to 30 days) and opened amounts in this browser. Emptying its store means the next reward needs a new signature. */
+const forget = () => new Promise((ok, no) => {
+  const q = indexedDB.open("CredentialStore"); let fresh = false;
+  q.onupgradeneeded = () => { fresh = true; q.transaction.abort(); }; // nothing was ever saved, so don't leave an empty store behind
+  q.onerror = () => (fresh ? ok() : no(q.error));
+  q.onsuccess = () => {
+    const db = q.result, names = [...db.objectStoreNames]; if (!names.length) { db.close(); return ok(); }
+    const t = db.transaction(names, "readwrite"); names.forEach((n) => t.objectStore(n).clear());
+    t.oncomplete = () => { db.close(); ok(); }; t.onabort = () => { db.close(); no(t.error); };
+  };
+});
+/** Forgets the wallet here, what it signed, and asks the wallet app to forget this site. Not every wallet app supports the last part. */
+export async function disconnect() {
+  const p = current; remember("none"); use(null, null);
+  await forget().catch((e) => console.error("Couldn't clear the saved permission.", e));
+  await p?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
+}
 export async function reconnect() {
   await new Promise((r) => setTimeout(r, 150));
   let last = null; try { last = localStorage.getItem(LAST); } catch {}

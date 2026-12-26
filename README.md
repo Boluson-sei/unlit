@@ -26,7 +26,7 @@ Live app: https://unlit-five.vercel.app
 1. BNB arrives in the vault and is wrapped into private BNB, an ERC-7984 token (`contracts/PrivateBNB.sol`).
 2. The project declares insiders and opens a drop with a fixed public limit.
 3. Amounts are encrypted in the browser with Zama. The contract compares each one with the limit while it stays encrypted. Over the limit pays 0, and the transaction looks the same from outside (`contracts/RewardVault.sol`).
-4. Each holder signs once to decrypt their own amount.
+4. Each holder signs once to decrypt their own amount. The browser keeps that permission for up to 30 days, and Disconnect deletes it (`web/src/chain.js`, `forget`).
 5. Closing the drop opens two totals: everything paid, and what insiders got.
 
 ## Limits to know about
